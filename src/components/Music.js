@@ -222,6 +222,36 @@ function Music() {
         },
       ],
     },
+    // アナザーフェイス feat.MaiShiroi
+    {
+      title: "アナザーフェイス feat.MaiShiroi",
+      sound: "/sounds/AnotherFace.mp3",
+      image: "/img/music_img/AnotherFace_jacket_1200px.webp",
+      site: "https://nodee.net/a/mq25iecqygcs",
+      startTime: 67,
+      stores: [
+        {
+          href: "https://music.apple.com/jp/album/another-face-single/6839021760",
+          icon: "/img/music_img/icon/apple_music.png",
+        },
+        {
+          href: "https://open.spotify.com/album/60UMLkija0UTzKz8SoSeQo",
+          icon: "/img/music_img/icon/spotify.png",
+        },
+        {
+          href: "https://music.youtube.com/watch?v=Sdd6cm9fNB8&si=ekamVP1BTJnM5ZGZ&drli=1",
+          icon: "/img/music_img/icon/youtube_music_key.png",
+        },
+        {
+          href: "https://music.line.me/launch?target=album&item=mb000000000604cc75&cc=JP&v=1",
+          icon: "/img/music_img/icon/line.png",
+        },
+        {
+          href: "https://nodee.net/a/mq25iecqygcs",
+          icon: "/img/music_img/icon/all.png",
+        },
+      ],
+    },
     // Chasing Fate feat.kyon.
     {
       title: "Chasing Fate feat.kyon.",
