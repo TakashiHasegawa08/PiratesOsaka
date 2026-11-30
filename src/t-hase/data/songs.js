@@ -103,6 +103,70 @@ export const songs = [
         },
       ],
     },
+    // アナザーフェイス feat.MaiShiroi
+    {
+      title: "アナザーフェイス feat.MaiShiroi",
+      sound: "/sounds/AnotherFace.mp3",
+      image: "/img/music_img/AnotherFace_jacket_1200px.webp",
+      site: "https://nodee.net/a/mq25iecqygcs",
+      startTime: 67,
+      stores: [
+        {
+          href: "https://music.apple.com/jp/album/another-face-single/6839021760",
+          icon: "/img/music_img/icon/apple_music.png",
+        },
+        {
+          href: "https://open.spotify.com/album/60UMLkija0UTzKz8SoSeQo",
+          icon: "/img/music_img/icon/spotify.png",
+        },
+        {
+          href: "https://music.youtube.com/watch?v=Sdd6cm9fNB8&si=ekamVP1BTJnM5ZGZ&drli=1",
+          icon: "/img/music_img/icon/youtube_music_key.png",
+        },
+        {
+          href: "https://music.line.me/launch?target=album&item=mb000000000604cc75&cc=JP&v=1",
+          icon: "/img/music_img/icon/line.png",
+        },
+        {
+          href: "https://nodee.net/a/mq25iecqygcs",
+          icon: "/img/music_img/icon/all.png",
+        },
+      ],
+    },
+    // Chasing Fate feat.kyon.
+    {
+      title: "Chasing Fate feat.kyon.",
+      sound: "/sounds/ChasingFate.mp3",
+      image: "/img/music_img/ChasingFate_Jacket_800px.webp",
+      site: "https://n0.com/a/x0ph23kcdwsd",
+      startTime: 56,
+      stores: [
+        {
+          href: "https://music.apple.com/jp/album/chasing-fate-single/6832795191",
+          icon: "/img/music_img/icon/apple_music.png",
+        },
+        {
+          href: "https://open.spotify.com/album/3yrLDKs0i7oobWc25QsgZm",
+          icon: "/img/music_img/icon/spotify.png",
+        },
+        {
+          href: "https://music.youtube.com/watch?v=LIRh1UlQ6RY&si=LrSCmqaKwuRnqXaz",
+          icon: "/img/music_img/icon/youtube_music_key.png",
+        },
+        {
+          href: "https://amazon.co.jp/music/player/albums/B0HQMTMMLW?marketplaceId=A1VC38T7YXB528&musicTerritory=JP&ref=dm_sh_PRD8g1Meuqkw86jnnykj3CNlO",
+          icon: "/img/music_img/icon/amazon_music_unlimited.png",
+        },
+        {
+          href: "https://music.line.me/launch?target=album&item=mb0000000005f72c47&cc=JP&v=1",
+          icon: "/img/music_img/icon/line.png",
+        },
+        {
+          href: "https://n0.com/a/x0ph23kcdwsd",
+          icon: "/img/music_img/icon/all.png",
+        },
+      ],
+    },
     // Sparkling Starlight feat.キャベ椿
     {
       title: "Sparkling Starlight feat.キャベ椿",
