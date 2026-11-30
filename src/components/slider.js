@@ -1,3 +1,4 @@
+import { THASE_URL } from "./ExternalRedirect";
 import React from "react";
 import Slider from "react-slick";
 import "slick-carousel/slick/slick.css";
@@ -19,7 +20,7 @@ const KVSlider = () => {
     <div className="key-visual">
       <Slider {...sliderSettings}>
         <div className="kv_slider">
-          <a href="/music">
+          <a href={`${THASE_URL}/music`}>
             <img src="/img/PO_KV_slider01.jpg" alt="スライダー画像1" />
           </a>
         </div>

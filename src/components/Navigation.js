@@ -1,5 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
+import { THASE_URL } from "./ExternalRedirect";
 
 const Navigation = ({ onClose, isMobile = false }) => {
   const location = useLocation();
@@ -18,31 +19,11 @@ const Navigation = ({ onClose, isMobile = false }) => {
         </li>
         <li>
           <Link
-            to="/music"
+            to="/works"
             onClick={onClose}
-            className={location.pathname === "/music" ? "active" : ""}
+            className={location.pathname.startsWith("/works") ? "active" : ""}
           >
-            Music
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/illustrationWorks"
-            onClick={onClose}
-            className={
-              location.pathname === "/illustrationWorks" ? "active" : ""
-            }
-          >
-            Illustration
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/blog"
-            onClick={onClose}
-            className={location.pathname === "/blog" ? "active" : ""}
-          >
-            Blog
+            Works
           </Link>
         </li>
         {/* <li>
@@ -77,6 +58,11 @@ const Navigation = ({ onClose, isMobile = false }) => {
           >
             Contact
           </Link>
+        </li>
+        <li>
+          <a href={`${THASE_URL}/`} onClick={onClose}>
+            T.HASE
+          </a>
         </li>
       </ul>
     </nav>

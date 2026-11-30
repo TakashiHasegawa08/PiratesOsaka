@@ -2,10 +2,11 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Posts from "./components/Posts"; // トップページ
-import PostDetail from "./components/PostDetail"; // 個別投稿
-import Music from "./components/Music";
-import IllustrationWorks from "./components/IllustrationWorks";
-import Blog from "./components/Blog";
+// music・illustration・blog は t-hase.p-o.ltd に移転（src/t-hase）
+import ExternalRedirect from "./components/ExternalRedirect";
+import WorksIndex from "./components/works/WorksIndex";
+import WorkDetail from "./components/works/WorkDetail";
+import { PageWipeProvider } from "./components/works/motion";
 import ContactPage from "./components/ContactPage";
 import Event250811 from "./components/event/event250811";
 import Event260726_02 from "./components/event/event260726_02";
@@ -29,13 +30,16 @@ function App() {
   return (
     // 本番環境・ローカル環境と、ステージング環境（サブディレクトリ）   <Router basename="/test01">
     <Router>
+      <PageWipeProvider>
       <Routes>
         <Route path="/" element={<Posts />} /> {/* トップページ */}
-        <Route path="/post/:slug" element={<PostDetail />} /> {/* 個別投稿 */}
-        <Route path="/music" element={<Music />} /> {/* Musicページ */}
-        <Route path="/illustrationWorks" element={<IllustrationWorks />} />{" "}
-        {/* IllustrationWorksページ */}
-        <Route path="/blog" element={<Blog />} /> {/* blogページ */}
+        <Route path="/works" element={<WorksIndex />} />
+        <Route path="/works/:slug" element={<WorkDetail />} />
+        {/* 移転したページ → t-hase.p-o.ltd へ転送 */}
+        <Route path="/post/:slug" element={<ExternalRedirect to="/post/:slug" />} />
+        <Route path="/music" element={<ExternalRedirect to="/music" />} />
+        <Route path="/illustrationWorks" element={<ExternalRedirect to="/illustration" />} />
+        <Route path="/blog" element={<ExternalRedirect to="/blog" />} />
         <Route path="/contact" element={<ContactPage />} />{" "}
         <Route path="/event/event250811" element={<Event250811 />} />
         <Route path="/event/event260726_02" element={<Event260726_02 />} />
@@ -54,6 +58,7 @@ function App() {
         <Route path="/app/cinetone" element={<CineToneCameraPrivacy />} />
         <Route path="/app/eventregister" element={<EventRegisterPrivacy />} />
       </Routes>
+      </PageWipeProvider>
     </Router>
   );
 }

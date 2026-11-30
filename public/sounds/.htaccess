@@ -1,0 +1,7 @@
+# t-hase.p-o.ltd の Music ページから試聴音源を読み込むための CORS 設定
+# （ビジュアライザーで音を解析するには、配信元がこのヘッダーを返す必要がある）
+<IfModule mod_headers.c>
+  SetEnvIf Origin "^https://(t-hase\.)?p-o\.ltd$" CORS_ORIGIN=$0
+  Header set Access-Control-Allow-Origin "%{CORS_ORIGIN}e" env=CORS_ORIGIN
+  Header merge Vary Origin
+</IfModule>

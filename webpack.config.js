@@ -11,7 +11,7 @@ require("dotenv").config({
 
 const isDev = process.env.NODE_ENV !== "production";
 
-module.exports = {
+const mainConfig = {
   mode: isDev ? "development" : "production",
   devtool: isDev ? "source-map" : false,
   entry: {
@@ -21,7 +21,8 @@ module.exports = {
     path: path.resolve(__dirname, "dist"),
     filename: "[name].[contenthash].js",
     publicPath: process.env.PUBLIC_PATH || "/",
-    clean: true, // ビルドのたびに dist を空にして最新分だけ残す
+    // ビルドのたびに dist を空にする（t-hase サイトの出力 dist/t-hase は残す）
+    clean: { keep: /^t-hase[\\/]/ },
   },
   module: {
     rules: [
@@ -70,7 +71,8 @@ module.exports = {
           from: path.resolve(__dirname, "public"),
           to: path.resolve(__dirname, "dist"),
           globOptions: {
-            ignore: ["**/index.html"],
+            ignore: ["**/index.html", "**/.DS_Store"],
+            dot: true, // public/sounds/.htaccess（CORS設定）もコピーする
           },
         },
       ],
@@ -121,3 +123,81 @@ module.exports = {
     modules: ["node_modules"],
   },
 };
+
+// ------------------------------------------------------------
+// t-hase.p-o.ltd（個人サイト）用の設定
+//   npm run build        … メイン → t-hase の順にビルド（dist/t-hase に出力）
+//   npm run start:thase  … t-hase だけをローカル確認（port 3001）
+// ------------------------------------------------------------
+const thaseConfig = (argv) => {
+  const dev = argv.mode !== "production";
+  return {
+    name: "thase",
+    mode: dev ? "development" : "production",
+    devtool: dev ? "source-map" : false,
+    entry: { main: "./src/t-hase/index.js" },
+    output: {
+      path: path.resolve(__dirname, "dist/t-hase"),
+      filename: "[name].[contenthash].js",
+      publicPath: "/",
+      clean: true,
+    },
+    module: {
+      rules: [
+        {
+          test: /\.js$/,
+          exclude: /node_modules/,
+          use: {
+            loader: "babel-loader",
+            options: { presets: ["@babel/preset-env", "@babel/preset-react"] },
+          },
+        },
+        {
+          test: /\.s?css$/,
+          use: [
+            dev ? "style-loader" : MiniCssExtractPlugin.loader,
+            "css-loader",
+            "sass-loader",
+          ],
+        },
+        {
+          // フォント（Archivo）は自前で配信する
+          test: /\.woff2?$/,
+          type: "asset/resource",
+          generator: { filename: "fonts/[name].[contenthash:8][ext]" },
+        },
+      ],
+    },
+    plugins: [
+      new HtmlWebpackPlugin({ template: "./public-thase/index.html" }),
+      ...(dev ? [] : [new MiniCssExtractPlugin({ filename: "styles.[contenthash].css" })]),
+      new CopyWebpackPlugin({
+        patterns: [
+          {
+            from: path.resolve(__dirname, "public-thase"),
+            to: path.resolve(__dirname, "dist/t-hase"),
+            globOptions: { ignore: ["**/index.html", "**/.DS_Store"], dot: true },
+          },
+        ],
+      }),
+      new webpack.DefinePlugin({
+        // 画像・音源はメインサイト（p-o.ltd）のものを参照する。ローカルでは public/ をそのまま配信
+        "process.env.THASE_ASSET_BASE": JSON.stringify(dev ? "" : "https://p-o.ltd"),
+      }),
+    ],
+    optimization: { runtimeChunk: "single", minimize: !dev, minimizer: [new TerserPlugin()] },
+    devServer: {
+      historyApiFallback: true,
+      static: [
+        { directory: path.join(__dirname, "public-thase") },
+        { directory: path.join(__dirname, "public") },
+      ],
+      port: 3001,
+      hot: true,
+    },
+    resolve: { modules: ["node_modules"] },
+  };
+};
+
+module.exports = (env = {}, argv = {}) =>
+  env.target === "thase" ? thaseConfig(argv) : mainConfig;
