@@ -1,0 +1,1553 @@
+// =========================================================
+// Music・Illustration・Blog
+//   レイアウトと動き（モーダル、スクロールで表示、サイドバーなど）は旧サイトの SCSS をそのまま読み込み、
+//   色と文字だけを t-hase の黒背景に合わせて上書きする
+// =========================================================
+@use "../../components/styles/music.scss";
+@use "../../components/styles/IllustrationWorks.scss";
+@use "../../components/styles/blog.scss";
+@use "../../components/styles/Pagination.scss";
+
+$paper: #ededea;
+$smoke: #8c8a85;
+$line: #2a2a28;
+$graphite: #161615;
+$pink: #e85298;
+$sp: 768px;
+
+// ---------------------------------------------------------
+// 旧サイトの main.scss にあった共通パーツ（このページで使う分だけ）
+// ---------------------------------------------------------
+#musicPage,
+#illustPage,
+#blogPage {
+  padding-top: 72px; // ヘッダーのすぐ下から見出しを始める
+
+  // 下層ページのコンテンツ幅は 970px で統一（左右の余白はほかの下層と同じ）
+  .contents_inner {
+    max-width: calc(970px + 2 * clamp(20px, 4vw, 56px));
+    width: 100%;
+    margin: 0 auto;
+    padding: 0 clamp(20px, 4vw, 56px);
+    box-sizing: border-box;
+  }
+
+  // ページの大見出し
+  .legacyTitle {
+    font-size: clamp(56px, 11vw, 160px);
+    margin: 0 0 32px;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  a {
+    color: $paper;
+  }
+
+  button {
+    font-family: inherit;
+  }
+}
+
+.legacyCategory {
+  margin: -16px 0 32px;
+  color: $smoke;
+  font-size: 14px;
+}
+
+.image-wrapper {
+  position: relative;
+  display: inline-block;
+
+  a {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.js-scroll {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+
+  &.appear {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.creditWrap {
+  margin-bottom: 28px;
+
+  .credit {
+    color: $smoke;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    margin: 0 0 8px;
+  }
+
+  .T_HASE_rogo {
+    width: 120px;
+    margin-bottom: 20px;
+
+    img {
+      width: 100%;
+      display: block;
+    }
+  }
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  font-size: 11px;
+  color: $smoke;
+}
+
+.responsive-video {
+  position: relative;
+  padding-bottom: 56.25%;
+  height: 0;
+  overflow: hidden;
+  max-width: 100%;
+
+  iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+}
+
+// ---------------------------------------------------------
+// Music
+// ---------------------------------------------------------
+#musicPage {
+  .soundList .soundList-item {
+    .soundList-title {
+      color: $paper;
+      font-weight: 500;
+    }
+  }
+
+  // Produce（Geminids2）
+  .produce {
+    margin: 24px 0 8px; // 曲の一覧の下に置く
+
+    &__label {
+      margin: 0 0 12px;
+      color: $smoke;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+    }
+
+    &__card {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 24px;
+      align-items: center;
+      padding: 16px;
+      border: 1px solid $line;
+      text-decoration: none;
+      transition: border-color 0.3s ease;
+
+      &:hover {
+        border-color: $smoke;
+      }
+
+      img {
+        width: 100%;
+        display: block;
+      }
+
+      @media (max-width: $sp) {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+    }
+
+    &__body {
+      display: block;
+    }
+
+    &__name {
+      display: block;
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    &__text {
+      display: block;
+      color: $smoke;
+      font-size: 13px;
+      line-height: 1.9;
+    }
+
+    &__more {
+      display: inline-block;
+      margin-top: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  }
+
+  .soundModal {
+    background-color: rgba(0, 0, 0, 0.9);
+  }
+}
+
+// ---------------------------------------------------------
+// Illustration
+// ---------------------------------------------------------
+// ---- 画像を大きく見るモーダル（サイバー風のビューア） ----
+// 背景：暗くぼかして、うっすら格子
+.modal-overlay {
+  background:
+    linear-gradient(rgba(159, 216, 255, 0.05) 1px, transparent 1px) 0 0 / 100% 40px,
+    linear-gradient(90deg, rgba(159, 216, 255, 0.05) 1px, transparent 1px) 0 0 / 40px 100%,
+    rgba(3, 5, 12, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.modal-content {
+  width: min(920px, 92vw);
+  max-width: none;
+  max-height: 92vh;
+  padding: 0;
+  overflow: visible;
+  color: $paper;
+  background: none;
+  outline: none;
+  transform: translateY(14px);
+}
+.modal-overlay.open .modal-content {
+  transform: none;
+}
+
+.viewer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  // 上の帯
+  &__bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: #9fd8ff;
+  }
+  &__no {
+    padding: 2px 7px;
+    color: #070a1c;
+    background: #9fd8ff;
+  }
+  &__kind {
+    color: #ff5aa8;
+  }
+  &__rule {
+    flex: 1;
+    height: 7px;
+    background:
+      linear-gradient(rgba(159, 216, 255, 0.5), rgba(159, 216, 255, 0.5)) 0 50% / 100% 1px no-repeat,
+      repeating-linear-gradient(90deg, rgba(159, 216, 255, 0.4) 0 1px, transparent 1px 10px);
+    transform-origin: 0 50%;
+  }
+  .modal-overlay.open &__rule {
+    animation: ptRule 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  // 閉じるボタン：× と CLOSE
+  &__close {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0 6px 6px;
+    color: #fff;
+    font: inherit;
+    letter-spacing: 0.2em;
+    background: none;
+    border: 0;
+    cursor: pointer;
+
+    span {
+      position: relative;
+      width: 18px;
+      height: 18px;
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        left: -2px;
+        right: -2px;
+        top: 50%;
+        height: 2px;
+        background: currentColor;
+        transition: background 0.2s;
+      }
+      &::before {
+        transform: rotate(45deg);
+      }
+      &::after {
+        transform: rotate(-45deg);
+        background: #ff5aa8;
+      }
+    }
+    em {
+      font-style: normal;
+    }
+    &:hover,
+    &:focus-visible {
+      color: #ff5aa8;
+      outline: none;
+    }
+  }
+
+  // 画像の枠：四隅のカギ
+  &__frame {
+    position: relative;
+    padding: 14px;
+    background: rgba(8, 12, 26, 0.7);
+    border: 1px solid rgba(159, 216, 255, 0.18);
+  }
+  &__corner {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border: 0 solid #9fd8ff;
+    filter: drop-shadow(0 0 6px rgba(159, 216, 255, 0.6));
+    transition:
+      transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 0.3s;
+
+    &.is-tl {
+      top: -1px;
+      left: -1px;
+      border-top-width: 2px;
+      border-left-width: 2px;
+    }
+    &.is-tr {
+      top: -1px;
+      right: -1px;
+      border-top-width: 2px;
+      border-right-width: 2px;
+    }
+    &.is-bl {
+      bottom: -1px;
+      left: -1px;
+      border-bottom-width: 2px;
+      border-left-width: 2px;
+      border-color: #ff5aa8;
+    }
+    &.is-br {
+      bottom: -1px;
+      right: -1px;
+      border-bottom-width: 2px;
+      border-right-width: 2px;
+      border-color: #ff5aa8;
+    }
+  }
+  // 開くとき、四隅のカギが外側から枠へ寄ってくる
+  .modal-overlay.open &__corner.is-tl {
+    animation: vwCornerTL 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .modal-overlay.open &__corner.is-tr {
+    animation: vwCornerTR 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .modal-overlay.open &__corner.is-bl {
+    animation: vwCornerBL 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .modal-overlay.open &__corner.is-br {
+    animation: vwCornerBR 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  // 画像：光の線が上から下へ走りながら現れる
+  &__img {
+    position: relative;
+    overflow: hidden;
+
+    img {
+      display: block;
+      width: 100%;
+      max-height: calc(92vh - 150px);
+      object-fit: contain;
+      opacity: 0; // 読み込み中は隠す
+    }
+    &.is-loaded img {
+      opacity: 1;
+      animation: vwReveal 0.8s cubic-bezier(0.65, 0, 0.35, 1) both;
+    }
+    &.is-loaded .viewer__scan {
+      animation: vwScan 0.8s cubic-bezier(0.65, 0, 0.35, 1) both;
+    }
+  }
+  &__scan {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 2px;
+    background: #e9f7ff;
+    box-shadow:
+      0 0 12px #9fd8ff,
+      0 0 26px #9fd8ff;
+    opacity: 0;
+  }
+
+  &__caption {
+    margin: 0;
+    padding-left: 12px;
+    border-left: 2px solid #ff5aa8;
+    font-size: 13px;
+    line-height: 1.6;
+    letter-spacing: 0.06em;
+    color: #d9d6cf;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &__img img,
+    &__img.is-loaded img,
+    &__scan,
+    &__corner {
+      animation: none !important;
+    }
+  }
+}
+
+@keyframes vwReveal {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes vwScan {
+  0% {
+    top: 0;
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+@keyframes vwCornerTL {
+  from {
+    transform: translate(-18px, -18px);
+    opacity: 0;
+  }
+}
+@keyframes vwCornerTR {
+  from {
+    transform: translate(18px, -18px);
+    opacity: 0;
+  }
+}
+@keyframes vwCornerBL {
+  from {
+    transform: translate(-18px, 18px);
+    opacity: 0;
+  }
+}
+@keyframes vwCornerBR {
+  from {
+    transform: translate(18px, 18px);
+    opacity: 0;
+  }
+}
+
+// ---- 一覧の画像：横の帯が左右からすべり込んで組み上がる（SliceImage） ----
+.sliceImg {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  line-height: 0;
+
+  &.is-wait img,
+  &.is-play img {
+    opacity: 0;
+  }
+
+  &__strips {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  &__strip {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    background-repeat: no-repeat;
+    animation-name: sliceInL;
+    animation-timing-function: cubic-bezier(0.7, 0, 0.2, 1);
+    animation-fill-mode: both;
+
+    // 帯の先頭に光の線
+    &::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #e9f7ff;
+      box-shadow: 0 0 8px #9fd8ff;
+      opacity: 0;
+      animation: inherit;
+      animation-name: sliceEdge;
+    }
+    &.from-left::after {
+      right: 0;
+    }
+    &.from-right {
+      animation-name: sliceInR;
+      &::after {
+        left: 0;
+        background: #ffd0e6;
+        box-shadow: 0 0 8px #ff5aa8;
+      }
+    }
+  }
+}
+
+@keyframes sliceInL {
+  from {
+    transform: translateX(-102%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes sliceInR {
+  from {
+    transform: translateX(102%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes sliceEdge {
+  0% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+#load-more-container {
+  #more-button {
+    color: $paper;
+    background: transparent;
+    border-color: $line;
+  }
+
+  .loading-message {
+    color: $smoke;
+  }
+}
+
+// ---------------------------------------------------------
+// Blog
+// ---------------------------------------------------------
+.postCategory {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  row-gap: 13px;
+}
+
+.postCategoryLink {
+  display: inline-block;
+  color: $smoke;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  text-align: center;
+  text-decoration: none;
+  background-color: $graphite;
+  border: 1px solid $line;
+  border-radius: 4px;
+  padding: 4px 7px;
+  cursor: pointer;
+  transition: 0.3s;
+
+  &:hover {
+    color: #000;
+    background-color: $paper;
+  }
+}
+
+.postDate {
+  color: $smoke;
+}
+
+.postWrap {
+  display: flex;
+  column-gap: 15px;
+  row-gap: 28px;
+  flex-wrap: wrap;
+
+  .post {
+    width: calc((100% - (15px * 2)) / 3);
+    overflow: hidden;
+
+    @media (max-width: $sp) {
+      width: calc((100% - 15px) / 2);
+    }
+
+    > a {
+      text-decoration: none;
+    }
+
+    .image-wrapper {
+      width: 100%;
+      position: relative;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      margin-bottom: 8px;
+      background: $graphite;
+
+      img {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.3s ease;
+      }
+
+      &:hover img {
+        transform: translate(-50%, -50%) scale(1.15);
+      }
+    }
+
+    h3.title {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.6;
+      color: $paper;
+    }
+
+    .post-excerpt p {
+      margin: 0 0 6px;
+      font-size: 13px;
+      line-height: 1.8;
+      color: $smoke;
+    }
+
+    .postDate {
+      margin: 0 0 6px;
+      font-size: 12px;
+    }
+  }
+}
+
+.post-thumbnail {
+  max-width: 400px;
+  width: 100%;
+  margin-bottom: 15px;
+}
+
+#blogPage {
+  // 旧サイトの #blog の黒文字指定を、個人サイトの背景に合わせる。
+  #blog h1,
+  #blog h2 {
+    color: $paper;
+  }
+
+  .sidebar {
+    // サイドバーの見出し（サイバー風）：英字の小ラベル + 日本語、左のピンクの帯と下の目盛り線
+    h4.sideTitle {
+      position: relative;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin: 0 0 16px;
+      padding: 0 0 8px 12px;
+      text-align: left;
+      color: #fff;
+      background: none;
+      // 下の目盛り線
+      background:
+        linear-gradient(rgba(159, 216, 255, 0.5), rgba(159, 216, 255, 0.5)) 0 100% / 100% 1px no-repeat,
+        repeating-linear-gradient(90deg, rgba(159, 216, 255, 0.4) 0 1px, transparent 1px 10px) 0 100% / 100% 5px no-repeat;
+
+      // 左のピンクの帯
+      &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 2px;
+        bottom: 10px;
+        width: 3px;
+        background: #ff5aa8;
+        box-shadow: 0 0 8px rgba(255, 90, 168, 0.6);
+      }
+    }
+    .sideTitle__en {
+      font-family: "Archivo Variable", sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      font-variation-settings: "wdth" 62;
+      line-height: 1;
+      letter-spacing: 0.04em;
+    }
+    .sideTitle__ja {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: #9fd8ff;
+    }
+
+    .pickupWrap li {
+      border-bottom-color: $line;
+
+      a {
+        color: $paper;
+      }
+    }
+  }
+
+  // 記事の見出し（ページの見出し PageTitle には当てない）
+  h1:not(.pageTitle__en) {
+    position: relative;
+    font-size: clamp(24px, 3.2vw, 34px);
+    line-height: 1.5;
+    margin: 0 0 20px;
+    padding-bottom: 16px;
+    // 記事タイトルの下：ピンク→水色の光る線と目盛り
+    background:
+      linear-gradient(90deg, #ff5aa8, #9fd8ff 45%, rgba(159, 216, 255, 0)) 0 100% / 100% 2px no-repeat,
+      repeating-linear-gradient(90deg, rgba(159, 216, 255, 0.4) 0 1px, transparent 1px 10px) 0 calc(100% - 4px) / 100% 6px no-repeat;
+  }
+
+  .bologContents {
+    color: $paper;
+    line-height: 2;
+    counter-reset: h2;
+
+    // 大見出し：暗い帯に、左のピンクの光る帯・番号・下の目盛り線（サイドバーの見出しとそろえる）
+    h2 {
+      position: relative;
+      counter-increment: h2;
+      margin: 56px 0 22px;
+      padding: 14px 16px 16px 22px;
+      font-size: clamp(18px, 2.2vw, 22px);
+      font-weight: 700;
+      line-height: 1.55;
+      letter-spacing: 0.04em;
+      color: #fff;
+      background:
+        linear-gradient(rgba(159, 216, 255, 0.55), rgba(159, 216, 255, 0.55)) 0 100% / 100% 1px no-repeat,
+        repeating-linear-gradient(90deg, rgba(159, 216, 255, 0.45) 0 1px, transparent 1px 10px) 0 100% / 100% 6px no-repeat,
+        linear-gradient(90deg, rgba(255, 90, 168, 0.14), rgba(16, 26, 54, 0.55) 40%, rgba(16, 26, 54, 0));
+
+      // 左のピンクの帯
+      &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 10px;
+        bottom: 14px;
+        width: 3px;
+        background: #ff5aa8;
+        box-shadow: 0 0 10px rgba(255, 90, 168, 0.7);
+      }
+      // 右上の番号（記事の中の何番目の見出しか）
+      &::after {
+        content: counter(h2, decimal-leading-zero);
+        position: absolute;
+        right: 10px;
+        top: 6px;
+        font-family: "Archivo Variable", sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        font-variation-settings: "wdth" 62;
+        letter-spacing: 0.12em;
+        color: rgba(159, 216, 255, 0.75);
+      }
+    }
+
+    // 中見出し：水色の小さな四角と、細い破線
+    h3 {
+      position: relative;
+      margin: 40px 0 16px;
+      padding: 0 0 8px 20px;
+      font-size: clamp(16px, 1.9vw, 19px);
+      font-weight: 700;
+      line-height: 1.6;
+      color: #fff;
+      border-bottom: 1px dashed rgba(159, 216, 255, 0.4);
+
+      &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0.55em;
+        width: 9px;
+        height: 9px;
+        background: #9fd8ff;
+        box-shadow: 0 0 8px rgba(159, 216, 255, 0.8);
+        transform: rotate(45deg);
+      }
+    }
+
+    // 小見出し：ピンクの細い矢印
+    h4 {
+      margin: 28px 0 10px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+
+      &::before {
+        content: "▸";
+        margin-right: 8px;
+        color: #ff5aa8;
+      }
+    }
+
+    a {
+      color: $paper;
+      text-underline-offset: 4px;
+    }
+
+    img {
+      max-width: 100%;
+      height: auto;
+    }
+
+    iframe {
+      max-width: 100%;
+    }
+  }
+
+  .bottomNav h4 {
+    color: $smoke;
+  }
+}
+
+// ページ番号と前後の記事
+.pagination,
+.postNavigation {
+  span {
+    color: $smoke;
+    font-size: 12px;
+  }
+
+  .link {
+    color: $paper;
+    background-color: $graphite;
+    border: 1px solid $line;
+    text-decoration: none;
+    text-align: center;
+    cursor: pointer;
+
+    &.active {
+      background-color: $paper;
+      color: #000;
+    }
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+  }
+}
+
+// ---------------------------------------------------------
+// Music：砂の惑星
+// ---------------------------------------------------------
+$sand: #ffe2b3;
+$dusk: rgba(26, 12, 34, 0.62);
+
+.desert {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+
+  &__sky {
+    position: absolute;
+    inset: 0;
+    background: #2a2848 center bottom / cover no-repeat;
+  }
+
+  // 惑星：空の右上。地面とは別に置くので、どの画面の形でも岩山と重ならない
+  &__planet {
+    position: absolute;
+    // PC：右上いっぱいに寄せる。見出しの右側（曲の一覧より上）の空いたところに収まる大きさ
+    top: 70px;
+    right: 1.5vw;
+    width: clamp(240px, 30vw, 560px);
+    height: auto;
+    will-change: transform;
+    animation: desertFloat 14s ease-in-out infinite alternate;
+
+    // スマホ：小さく、見出し「MUSIC」の右の空いているところに
+    @media (max-width: 768px) {
+      top: 108px;
+      right: 5vw;
+      width: 30vw;
+    }
+  }
+
+  // 地面のまとまり：画面の下にそろえる。縦長の画面では高さに合わせて横に広げ、左右を切る
+  &__ground {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: max(100vw, 120vh);
+    aspect-ratio: 1344 / 756;
+    transform: translateX(-50%);
+
+    img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+  }
+  &__far,
+  .desert__dunes {
+    will-change: transform;
+  }
+  &__far {
+    position: absolute;
+    inset: 0;
+  }
+  // 岩山のふもとから下へ続く地面（映り込みの下に見える部分。暗い紫で目立たせない）
+  &__floor {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 66%;
+    height: 200%;
+    background: linear-gradient(180deg, #4a3450 0, #3a2a44 30%, #2e2238 100%);
+  }
+  // 手前の岩山の列：左右反転して、奥の列の足元にかぶせる。手前なので少し濃く
+  .desert__mesas--near {
+    transform: translateY(24%) scaleX(-1);
+    filter: brightness(0.82) saturate(1.05);
+  }
+
+  // 太陽：岩山の谷間に沈みかけている位置（絵の座標で 700, 400 あたり）
+  .desert__sun {
+    inset: auto;
+    left: 44%;
+    top: 33%;
+    width: 20%;
+    height: auto;
+    animation: desertSun 6s ease-in-out infinite;
+  }
+
+  &__sand {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  // 地平線あたりのかすみ（ゆっくり揺れる）
+  &__haze {
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    top: 48%;
+    height: 22%;
+    background: radial-gradient(ellipse at 50% 50%, rgba(255, 196, 140, 0.35), transparent 70%);
+    filter: blur(8px);
+    animation: desertHaze 9s ease-in-out infinite alternate;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &__planet,
+    .desert__sun,
+    &__haze {
+      animation: none;
+    }
+  }
+}
+
+@keyframes desertSun {
+  50% {
+    opacity: 0.85;
+  }
+}
+@keyframes desertFloat {
+  to {
+    translate: -0.6% 0.8%;
+  }
+}
+@keyframes desertHaze {
+  to {
+    transform: translateX(4%) scaleY(1.15);
+  }
+}
+
+#musicPage {
+  position: relative;
+
+  .contents_inner {
+    position: relative;
+    z-index: 1;
+  }
+
+  // 曲の一覧は、砂の上のガラス板に載せる
+  .outer {
+    padding: clamp(18px, 3vw, 36px);
+    background: $dusk;
+    border: 1px solid rgba(255, 210, 160, 0.22);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .produce__label,
+  .credit {
+    color: #ffb98a;
+  }
+  .produce__card {
+    border-color: rgba(255, 210, 160, 0.25);
+    &:hover {
+      border-color: #ffb98a;
+    }
+  }
+  .produce__text {
+    color: #e8cdb8;
+  }
+  .soundList .soundList-item .soundList-title {
+    color: #fff4e4;
+  }
+
+  .soundModal {
+    background-color: rgba(20, 8, 20, 0.9);
+  }
+
+  // スマホ：ジャケット（左）と曲名・配信アイコン（右）の横並び。ジャケットがつぶれないよう幅を固定
+  @media (max-width: 768px) {
+    .soundList .soundList-item {
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 18px;
+
+      .image-wrapper {
+        flex: 0 0 84px;
+        width: 84px;
+      }
+      .soundList-image {
+        display: block;
+        width: 84px;
+        height: 84px;
+        object-fit: cover;
+      }
+      .soundList-text {
+        flex: 1;
+        min-width: 0;
+      }
+      .soundList-title {
+        margin: 0 0 8px;
+        line-height: 1.5;
+      }
+      .store_lists {
+        flex-wrap: wrap;
+        gap: 6px;
+
+        img {
+          width: 30px;
+          height: 30px;
+        }
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------
+// ページ移動のワープ演出
+// ---------------------------------------------------------
+.warp {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: none;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+
+// ---------------------------------------------------------
+// 下層ページ共通の見出し（サイバー風）
+// ---------------------------------------------------------
+$ttl-cyan: #9fd8ff;
+$ttl-pink: #ff5aa8;
+
+.pageTitle {
+  position: relative;
+  margin: 0 0 44px;
+  padding-left: 18px;
+  color: $paper;
+
+  // 左の縦線（上下に小さなカギ）
+  &::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 4px;
+    bottom: 4px;
+    width: 8px;
+    border: 1px solid rgba(159, 216, 255, 0.6);
+    border-right: 0;
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: $ttl-cyan;
+  }
+  &__no {
+    padding: 1px 6px;
+    color: #070a1c;
+    background: $ttl-cyan;
+  }
+  &__slash {
+    color: $ttl-pink;
+  }
+  // 目盛りの付いた横線
+  &__rule {
+    flex: 1;
+    height: 7px;
+    background:
+      linear-gradient(rgba(159, 216, 255, 0.55), rgba(159, 216, 255, 0.55)) 0 50% / 100% 1px no-repeat,
+      repeating-linear-gradient(90deg, rgba(159, 216, 255, 0.45) 0 1px, transparent 1px 12px);
+    transform-origin: 0 50%;
+    animation: ptRule 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+  }
+  &__sys {
+    color: $ttl-pink;
+    animation: ptBlink 1.6s steps(1) infinite;
+  }
+
+  // 英字の大見出し：光の線が左から右へ走り、その後ろから文字が現れる → 最後に色ずれが一瞬走る
+  &__enWrap {
+    position: relative;
+    display: block; // inline-block だと下に行の余白ができて、日本語との間が空くため
+    width: fit-content;
+  }
+
+  &__en {
+    position: relative;
+    margin: 0;
+    // 縦長の太いゴシック（Helvetica Condensed Bold 風）。Archivo の字幅を一番細くして使う
+    font-family: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
+    font-size: clamp(48px, 7.4vw, 104px);
+    font-weight: 800;
+    font-stretch: 62%;
+    font-variation-settings: "wdth" 62;
+    line-height: 0.86;
+    letter-spacing: 0.005em;
+    color: #fff;
+    text-shadow: 0 0 24px rgba(159, 216, 255, 0.35);
+    animation: ptReveal 0.75s cubic-bezier(0.65, 0, 0.35, 1) 0.15s both;
+
+    // 色ずれ：始まる前は見えない（fill は forwards）
+    &::before,
+    &::after {
+      content: attr(data-text);
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      text-shadow: none;
+    }
+    &::before {
+      color: $ttl-cyan;
+      animation: ptGlitchA 0.42s linear 0.95s forwards;
+    }
+    &::after {
+      color: $ttl-pink;
+      animation: ptGlitchB 0.42s linear 0.95s forwards;
+    }
+  }
+
+  &__scan {
+    position: absolute;
+    top: -6%;
+    bottom: -6%;
+    left: 0;
+    width: 3px;
+    background: #e9f7ff;
+    box-shadow:
+      0 0 10px $ttl-cyan,
+      0 0 24px $ttl-cyan;
+    opacity: 0;
+    pointer-events: none;
+    animation: ptScan 0.75s cubic-bezier(0.65, 0, 0.35, 1) 0.15s both;
+  }
+
+  &__ja {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0; // 英字のすぐ下に（英字の行の下の余白分だけで十分近い）
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: #cfe9ff;
+
+    &::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      background: $ttl-pink;
+      box-shadow: 0 0 8px $ttl-pink;
+    }
+  }
+
+  &__lead {
+    max-width: 40em;
+    margin: 18px 0 0;
+    font-size: 14px;
+    line-height: 2;
+    color: #d9d6cf;
+  }
+
+  // PC：リード文は英字の見出しの右側に。下の線（日本語の小見出し）にそろえる
+  @media (min-width: 769px) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 48px;
+    align-items: end;
+
+    &__meta {
+      grid-column: 1 / -1;
+    }
+    &__enWrap {
+      grid-column: 1;
+      grid-row: 2;
+    }
+    &__ja {
+      grid-column: 1;
+      grid-row: 3;
+    }
+    &__lead {
+      grid-column: 2;
+      grid-row: 2 / 4;
+      align-self: end;
+      max-width: 30em;
+      margin: 0;
+      padding-left: 20px;
+      border-left: 1px solid rgba(159, 216, 255, 0.3);
+      line-height: 1.3;
+    }
+  }
+
+  // スマホ：縦の余白を詰める
+  @media (max-width: 768px) {
+    margin-bottom: 26px;
+    padding-left: 14px;
+
+    &__meta {
+      margin-bottom: 6px;
+      font-size: 10px;
+    }
+    &__en {
+      font-size: 52px;
+    }
+    &__ja {
+      margin-top: 0;
+      font-size: 12px;
+    }
+    &__lead {
+      margin-top: 8px;
+      font-size: 12px;
+      line-height: 1.2;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &__rule,
+    &__sys,
+    &__en,
+    &__en::before,
+    &__en::after,
+    &__scan {
+      animation: none;
+    }
+  }
+}
+
+@keyframes ptReveal {
+  // 光（text-shadow）が四角く切れないよう、外側にも余白をとって切り抜く
+  from {
+    clip-path: inset(-30% 100% -30% -10%);
+  }
+  to {
+    clip-path: inset(-30% -10% -30% -10%);
+  }
+}
+@keyframes ptScan {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+@keyframes ptRule {
+  from {
+    transform: scaleX(0);
+  }
+}
+// 色ずれ：上下の帯ごとに、左右へ小さくずれて消える
+@keyframes ptGlitchA {
+  0% {
+    opacity: 0.85;
+    clip-path: inset(8% 0 62% 0);
+    transform: translateX(-5px);
+  }
+  30% {
+    opacity: 0.85;
+    clip-path: inset(55% 0 18% 0);
+    transform: translateX(4px);
+  }
+  60% {
+    opacity: 0.6;
+    clip-path: inset(30% 0 45% 0);
+    transform: translateX(-2px);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(30% 0 45% 0);
+    transform: none;
+  }
+}
+@keyframes ptGlitchB {
+  0% {
+    opacity: 0.85;
+    clip-path: inset(48% 0 22% 0);
+    transform: translateX(5px);
+  }
+  30% {
+    opacity: 0.85;
+    clip-path: inset(12% 0 64% 0);
+    transform: translateX(-4px);
+  }
+  60% {
+    opacity: 0.6;
+    clip-path: inset(70% 0 8% 0);
+    transform: translateX(2px);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(70% 0 8% 0);
+    transform: none;
+  }
+}
+@keyframes ptBlink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+// ---------------------------------------------------------
+// ジャケットがタイルで組み上がる演出（TileImage）
+// ---------------------------------------------------------
+.tileImg {
+  position: relative;
+  display: block;
+  line-height: 0;
+
+  img {
+    transition: opacity 0.15s;
+  }
+  // 組み上がるまでは元の画像を隠す
+  &.is-wait img,
+  &.is-play img {
+    opacity: 0;
+  }
+
+  &__grid {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 4px;
+    pointer-events: none;
+  }
+
+  &__tile {
+    position: absolute;
+    background-repeat: no-repeat;
+    // 組み上がる間は、タイル同士にすき間をあける（そろったら元の画像に切りかわって、すき間は消える）
+    clip-path: inset(1.5px);
+    opacity: 0;
+    transform: scale(0.02);
+    animation-name: tileIn;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
+
+    // 現れる瞬間に一瞬だけ色が乗る
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      mix-blend-mode: screen;
+      animation: inherit;
+      animation-name: tileFlash;
+    }
+    &.tint-pink::after {
+      background: #ff5aa8;
+    }
+    &.tint-cyan::after {
+      background: #9fd8ff;
+    }
+  }
+}
+
+// 組み上がるまでは再生マークを出さない
+#musicPage .image-wrapper:has(.tileImg:not(.is-done)) .soundModal_open {
+  opacity: 0;
+}
+#musicPage .image-wrapper .soundModal_open {
+  transition: opacity 0.3s;
+}
+
+@keyframes tileIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.02);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes tileFlash {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+// ---------------------------------------------------------
+// 宇宙の背景（Illustration・Blog）
+// ---------------------------------------------------------
+.space {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #04050d;
+
+  &--fixed {
+    position: fixed;
+    z-index: 0;
+  }
+
+  // 星雲：色の付いたぼんやりした雲をいくつか重ねて、ゆっくり漂わせる
+  &__nebula {
+    position: absolute;
+    inset: -10%;
+    background:
+      radial-gradient(40% 32% at 18% 22%, rgba(120, 70, 200, 0.22), transparent 70%),
+      radial-gradient(36% 30% at 82% 30%, rgba(60, 140, 220, 0.18), transparent 70%),
+      radial-gradient(44% 34% at 70% 85%, rgba(232, 82, 152, 0.14), transparent 70%),
+      radial-gradient(30% 26% at 25% 80%, rgba(80, 200, 210, 0.1), transparent 70%);
+    filter: blur(20px);
+    animation: spaceDrift 40s ease-in-out infinite alternate;
+  }
+  &__stars {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &__nebula {
+      animation: none;
+    }
+  }
+}
+@keyframes spaceDrift {
+  to {
+    transform: translate(-3%, 2%) scale(1.06);
+  }
+}
+
+// 中身は宇宙の背景より手前に
+#illustPage main,
+#blogPage .contents_inner {
+  position: relative;
+  z-index: 1;
+}
+
+// Music：右下の端で、ベースを弾く T.HASE（常に表示）。右下の TOP ボタン（下 20px・高さ 54px）の上に置く
+.musicBassist {
+  position: fixed;
+  right: 0;
+  bottom: 76px;
+  z-index: 3;
+  width: 315px; // 1.5 倍
+  height: 480px;
+  pointer-events: none;
+  transform-origin: 50% 100%; // 足元を支点に（着地でつぶれる）
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  // スマホ：右端ぎりぎりまで寄せて、TOP ボタンの上に乗っているように
+  //   （絵の周りに余白があるので、箱ごと右と下にはみ出させている）
+  @media (max-width: 768px) {
+    right: -55px;
+    bottom: 16px;
+    width: 168px;
+    height: 255px;
+  }
+}

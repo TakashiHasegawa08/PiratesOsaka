@@ -1,111 +1,135 @@
+// 旧サイト（src/components/Blog.js）の動きをそのまま使い、見た目だけ t-hase 用にしたもの
+// Blog.js
 import React, { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import StretchType from "../components/StretchType";
-import { fetchCategories, fetchPosts, featured, decode, plainText, formatDate, postCategories } from "../lib/wp";
-import usePageTitle from "../lib/usePageTitle";
+import { useLocation } from "react-router-dom";
+import Pagination from "../components/blog/Pagination";
+import Sidebar from "../components/blog/Sidebar";
+import PostCard from "../components/blog/PostCard";
+import PageTitle from "../components/PageTitle";
+import SpaceSky from "../components/SpaceSky";
 
-export default function Blog() {
-  usePageTitle("Blog");
-  const [params, setParams] = useSearchParams();
-  const catParam = params.get("category"); // slug（旧サイトの数値IDにも対応）
-  const page = Math.max(1, Number(params.get("page")) || 1);
-
-  const [categories, setCategories] = useState(null);
+function Blog() {
   const [posts, setPosts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [filteredPosts, setFilteredPosts] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const location = useLocation();
+  document.title = "Blog | T.HASE";
 
   useEffect(() => {
-    fetchCategories().then(setCategories).catch(() => setCategories([]));
+    fetchCategories();
   }, []);
 
-  const activeCat =
-    categories && catParam
-      ? categories.find((c) => c.slug === catParam || String(c.id) === catParam)
-      : null;
-
   useEffect(() => {
-    if (catParam && categories === null) return; // カテゴリ一覧を待つ
-    setLoading(true);
-    setError("");
-    fetchPosts({ page, perPage: 12, categoryId: activeCat?.id })
-      .then(({ data, totalPages }) => {
-        setPosts(data);
-        setTotalPages(totalPages);
-      })
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
-  }, [page, catParam, categories]);
+    const queryParams = new URLSearchParams(location.search);
+    const categoryId = queryParams.get("category");
+    if (categoryId) {
+      setSelectedCategory(categoryId);
+      fetchPostsByCategory(categoryId, currentPage);
+    } else {
+      fetchPosts(currentPage);
+    }
+  }, [location.search, currentPage]);
 
-  const go = (next) => {
-    const p = new URLSearchParams(params);
-    Object.entries(next).forEach(([k, v]) => (v ? p.set(k, v) : p.delete(k)));
-    setParams(p);
-    window.scrollTo(0, 0);
+  const fetchCategories = async () => {
+    try {
+      // 環境変数を削除し、API URL を直接指定
+      const apiUrl = `https://p-o.ltd/wp-json/wp/v2/categories`;
+      console.log("Fetching categories from:", apiUrl); // デバッグ用
+
+      const response = await fetch(apiUrl);
+      if (!response.ok) {
+        throw new Error(`HTTP error! Status: ${response.status}`);
+      }
+      const data = await response.json();
+      setCategories(data);
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+    }
+  };
+
+  const fetchPosts = async (page) => {
+    try {
+      // 環境変数を削除し、API URL を直接指定
+      const apiUrl = `https://p-o.ltd/wp-json/wp/v2/posts?_embed&per_page=20&page=${page}`;
+      console.log("Fetching posts from:", apiUrl); // デバッグ用
+
+      const response = await fetch(apiUrl);
+      if (!response.ok) {
+        throw new Error(`HTTP error! Status: ${response.status}`);
+      }
+      const total = response.headers.get("X-WP-TotalPages");
+      setTotalPages(Number(total));
+      const data = await response.json();
+      setPosts(data);
+      setFilteredPosts(data);
+    } catch (error) {
+      console.error("Error fetching posts:", error);
+    }
+  };
+
+  const fetchPostsByCategory = async (categoryId, page) => {
+    try {
+      // 環境変数を削除し、API URL を直接指定
+      const apiUrl = `https://p-o.ltd/wp-json/wp/v2/posts?_embed&per_page=20&page=${page}&categories=${categoryId}`;
+      console.log("Fetching posts by category from:", apiUrl); // デバッグ用
+
+      const response = await fetch(apiUrl);
+      if (!response.ok) {
+        throw new Error(`HTTP error! Status: ${response.status}`);
+      }
+      const total = response.headers.get("X-WP-TotalPages");
+      setTotalPages(Number(total));
+      const data = await response.json();
+      setFilteredPosts(data);
+    } catch (error) {
+      console.error("Error fetching posts by category:", error);
+    }
+  };
+
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+    if (selectedCategory) {
+      fetchPostsByCategory(selectedCategory, page);
+    } else {
+      fetchPosts(page);
+    }
   };
 
   return (
-    <div className="page page--blog">
-      <header className="pageHead">
-        <StretchType text="Blog" />
-      </header>
-
-      {categories && categories.length > 0 && (
-        <nav className="catNav" aria-label="カテゴリー">
-          <button type="button" aria-pressed={!activeCat} onClick={() => go({ category: null, page: null })}>
-            すべて
-          </button>
-          {categories.map((c) => (
-            <button
-              type="button"
-              key={c.id}
-              aria-pressed={activeCat?.id === c.id}
-              onClick={() => go({ category: c.slug, page: null })}
-            >
-              {c.name}
-            </button>
-          ))}
-        </nav>
-      )}
-
-      {error && <p className="notice">記事を読み込めませんでした。時間をおいて再読み込みしてください。</p>}
-      {!loading && !error && posts.length === 0 && <p className="notice">このカテゴリーの記事はまだありません。</p>}
-
-      <ul className={`blogList ${loading ? "is-loading" : ""}`}>
-        {posts.map((post) => {
-          const img = featured(post, "medium_large");
-          return (
-            <li key={post.id}>
-              <Link to={`/post/${post.slug}`} className="blogCard">
-                <div className="blogCard__img">{img && <img src={img.src} alt="" loading="lazy" />}</div>
-                <div className="blogCard__body">
-                  <p className="blogCard__meta">
-                    <time dateTime={post.date}>{formatDate(post.date)}</time>
-                    <span>{postCategories(post).map((c) => c.name).join(", ")}</span>
-                  </p>
-                  <h2>{decode(post.title.rendered)}</h2>
-                  <p className="blogCard__excerpt">{plainText(post.excerpt.rendered).slice(0, 90)}</p>
-                </div>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-
-      {totalPages > 1 && (
-        <nav className="pager" aria-label="ページ送り">
-          <button type="button" disabled={page <= 1} onClick={() => go({ page: page - 1 > 1 ? page - 1 : null })}>
-            新しい記事
-          </button>
-          <span>
-            {page} / {totalPages}
-          </span>
-          <button type="button" disabled={page >= totalPages} onClick={() => go({ page: page + 1 })}>
-            古い記事
-          </button>
-        </nav>
-      )}
+    <div id="blogPage">
+      {/* 背景：宇宙 */}
+      <SpaceSky />
+      <div className="contents_inner">
+        {/* リード文は仮。あとで差し替え */}
+        <PageTitle no="05" en="Blog" ja="ブログ" lead="制作の裏側や、日々つくっているものの記録です。" />
+        {selectedCategory && (
+          <p className="legacyCategory">
+            {categories.find((category) => category.id === Number(selectedCategory))?.name}
+          </p>
+        )}
+        <div className="layout">
+          <div className="postBox">
+            <div className="postWrap">
+              {filteredPosts.map((post) => (
+                <PostCard key={post.id} post={post} />
+              ))}
+            </div>
+            <div className="paginationWrap">
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+              />
+            </div>
+          </div>
+          <Sidebar categories={categories} />
+        </div>
+      </div>
     </div>
   );
 }
+
+export default Blog;

@@ -1,0 +1,386 @@
+// t-hase トップの冒頭演出
+//   スクロールで、スペースコロニーの縦穴を下っていく。3D の画面は背景に固定して、その上をスクロールさせる
+//   1. ロゴ（線で描いて出現 → スクロールで粒になって散る）
+//   2. 真上からの俯瞰 → 回り込んで壁を横から → 壁に沿って下る
+//   3. キャラクターが回りながら現れ、地面に着地
+//   4. 降下中、T.HASE をあらわすワードが周りに次々と浮かぶ
+//   5. 着地の少し前から、ゲームの小窓風のスキル表示が出る（押すと各ページへ）
+import React, { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { createColonyScene } from "./scene";
+import { createLogo } from "./logo";
+
+// スキル表示：x・y は画面に対する位置（%）、sp はスマホでの位置
+//   line：引き出し線を出す辺（right / left / bottom）
+const SKILLS = [
+  // 左上：音楽　右上：パーソナリティ　左下：イラストレーション　右下：WEBサイト
+  { id: "01", tag: "MUSIC", title: "音楽制作", text: "作詞・作曲・アレンジ。試聴できます。", to: "/music", at: 0.86, pc: [4, 16], sp: [4, 14], line: "right" },
+  { id: "03", tag: "PERSONA", title: "パーソナリティ", text: "好きなもの、人となり。", to: "/personality", at: 0.885, pc: [70, 14], sp: [52, 14], line: "left" },
+  { id: "02", tag: "ILLUST", title: "イラストレーション", text: "ジャケットやキャラクターの絵。", to: "/illustration", at: 0.91, pc: [3, 79], sp: [4, 77], line: "right" },
+  { id: "04", tag: "WEB", title: "WEBサイト・アプリ", text: "企画・デザイン・開発までまとめて担当。", to: "/web", at: 0.935, pc: [70, 79], sp: [52, 77], line: "left" },
+];
+
+// ブログ：窓ではなく、人物の左隣にアイコンと「BLOG」の文字でリンクを置く
+const BLOG = { to: "/blog", at: 0.95, pc: [30, 44], sp: [5, 44] };
+
+// 降下中に浮かぶ、T.HASE をあらわすワード
+//   ロゴが散ったらすぐ始まり、1語ずつ画面の離れた位置に大きく浮かび上がっては消える
+//   x・y：ワードの中心の位置（画面に対する %）。続けて出るワード同士は離しておく
+//   ink：pink / cyan で色ベタの帯に抜き文字　cap：左上に小さく添える見出し（「好きな食べ物」など）
+//   ※ p-o.ltd のプロフィールから拾った仮の内容。あとで差し替え・追加してください
+const PERSONA = [
+  { t: "創り人。", x: 50, y: 46 },
+  { t: "兵庫県尼崎市", x: 36, y: 26, ink: "pink" },
+  { t: "いくら", cap: "好きな食べ物", x: 60, y: 72 },
+  { t: "赤ワイン・日本酒", cap: "好きなお酒", x: 44, y: 30 },
+  { t: "Producer", x: 34, y: 68, ink: "cyan" },
+  { t: "株式会社PO", x: 58, y: 46 },
+  { t: "音楽", x: 40, y: 30 },
+  { t: "イラストレーション", x: 52, y: 74 },
+  { t: "ラガマフィン", cap: "ベース", x: 46, y: 26, ink: "pink" },
+  { t: "バンドヤロウ", x: 54, y: 70 },
+  { t: "Geminids2", x: 50, y: 28, cap: "プロデューサー" },
+  { t: "ワタクシゴト", x: 40, y: 70, ink: "cyan" },
+  { t: "フットサル", x: 58, y: 26 },
+  { t: "ガンバ大阪", cap: "サポーター", x: 50, y: 72 },
+  { t: "FCイワシーズ所属", x: 44, y: 26 },
+];
+const PERSONA_FROM = 0.14; // ロゴが散りきったところ
+const PERSONA_TO = 0.79; // キャラクターが落ち始める前
+const PERSONA_STEP = (PERSONA_TO - PERSONA_FROM) / PERSONA.length;
+const PERSONA_LIFE = PERSONA_STEP * 1.7; // ひとつが出ている長さ（同時に見えるのは2語まで）
+// 文字数と位置に合わせて、画面からはみ出さない範囲でできるだけ大きく
+//   英数字は和文の 0.6 文字分として数える
+const personaSize = (w) => {
+  const len = [...w.t].reduce((n, c) => n + (/[\x20-\x7e]/.test(c) ? 0.6 : 1), 0) + (w.ink ? 0.4 : 0);
+  const room = 2 * Math.min(w.x, 100 - w.x) - 8; // 左右の余白 4vw ずつ
+  return `min(${Math.min(15, room / len).toFixed(2)}vw, 22vh)`;
+};
+
+// 着地したあとに、人物の右に白い文字で浮かび上がるプロフィール（スキルの窓とは別の表現）
+//   k：小さな見出し、v：本文。上から1行ずつ、ぼやけた状態からくっきり浮かび上がる
+//   ※「about」の文は仮。あとで差し替えてください
+const PROFILE_AT = 0.97;
+const PROFILE = [
+  { k: "whoami", v: "T.HASE", secondary: "長谷川 崇" },
+  { k: "born", v: "1975.08.12|（昭和50年）" }, // | はスマホだけ改行
+  { k: "hometown", v: "兵庫県尼崎市" },
+  { k: "role", v: "株式会社PO 代表" },
+  { k: "about", v: "作曲・イラスト・Web とアプリ制作。\nときどきフットサル。" },
+];
+const PROFILE_STEP = 380; // 1行ごとの間隔（ms）
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const reducedMotion = () =>
+  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function SkillPanel({ s, shown, panelRef, textRef }) {
+  const inner = (
+    <>
+      <span className="hud__head">
+        <span>SKILL_{s.id}</span>
+        <i>// {s.tag}</i>
+      </span>
+      <span className="hud__title" data-text={s.title}>
+        {s.title}
+      </span>
+      <span className="hud__gauge" aria-hidden="true">
+        <i />
+      </span>
+      <span className="hud__text" ref={textRef} aria-label={s.text} />
+      <span className="hud__foot">
+        <span>OPEN</span>
+        <u />
+        <span>▸</span>
+      </span>
+    </>
+  );
+  const common = { className: "hud__panel", tabIndex: shown ? 0 : -1 };
+  return (
+    <div ref={panelRef} className={`hud ${shown ? "is-on" : ""}`} data-line={s.line}>
+      {s.to ? (
+        <Link to={s.to} {...common}>
+          {inner}
+        </Link>
+      ) : s.href.startsWith("#") ? (
+        <a
+          href={s.href}
+          {...common}
+          onClick={(e) => {
+            e.preventDefault();
+            document.querySelector(s.href)?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+        >
+          {inner}
+        </a>
+      ) : (
+        <a href={s.href} {...common}>
+          {inner}
+        </a>
+      )}
+    </div>
+  );
+}
+
+export default function ColonyIntro() {
+  const sectionRef = useRef(null);
+  const stageRef = useRef(null);
+  const glRef = useRef(null);
+  const logoRef = useRef(null);
+  const veilRef = useRef(null); // 冒頭のロゴの後ろに敷く黒い幕
+  const svgRef = useRef(null);
+  const panelRefs = useRef([]);
+  const textRefs = useRef([]);
+  const lineRefs = useRef([]);
+  const dotRefs = useRef([]);
+  const hintRef = useRef(null);
+  const profileRef = useRef(null);
+  const blogRef = useRef(null);
+  const personaRef = useRef(null);
+  const [shown, setShown] = useState(SKILLS.map(() => false));
+  const [isSp, setIsSp] = useState(false);
+
+  useEffect(() => {
+    const reduced = reducedMotion();
+    const sp = window.innerWidth <= 768;
+    setIsSp(sp);
+    const scene = createColonyScene(glRef.current, { lite: sp, reduced });
+    const logo = createLogo(logoRef.current);
+    const shownNow = SKILLS.map(() => false);
+    let profileOn = false;
+    let profileStart = 0;
+    let profileTyped = -1;
+    const typeStart = SKILLS.map(() => 0);
+    const personaState = PERSONA.map(() => "");
+
+    let W = 1;
+    let H = 1;
+    const resize = () => {
+      const r = stageRef.current.getBoundingClientRect();
+      W = r.width;
+      H = r.height;
+      scene.resize(W, H);
+      logo.resize(W, H);
+      svgRef.current.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      setIsSp(window.innerWidth <= 768);
+    };
+    resize();
+
+    // スクロールの進み具合（セクションの先頭 0 → 最後まで 1）
+    const target = () => {
+      const r = sectionRef.current.getBoundingClientRect();
+      return clamp(-r.top / (r.height - window.innerHeight));
+    };
+    let p = target();
+    let raf = 0;
+    let running = false;
+    let last = performance.now();
+
+    const frame = (now) => {
+      // ページを移った直後など、要素がもう無いときは何もしない
+      if (!sectionRef.current || !stageRef.current) return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const tp = target();
+      p = reduced ? tp : p + (tp - p) * Math.min(1, dt * 6);
+
+      const { headX, headY, chestY, waistY } = scene.render(p, now);
+      logo.draw(p, now, reduced);
+      // 黒い幕：ロゴが出ている冒頭だけ。スクロールを始めたらフワッと消す（先頭に戻るとまた出る）
+      if (veilRef.current) veilRef.current.classList.toggle("is-off", tp > 0.004);
+      if (hintRef.current) hintRef.current.style.opacity = String(1 - clamp(p / 0.04));
+
+      // パーソナリティのワード：出る前 "" → 出ている "on" → 消えた "past"
+      const words = personaRef.current?.children;
+      if (words) {
+        PERSONA.forEach((w, i) => {
+          const st = PERSONA_FROM + i * PERSONA_STEP;
+          const state = p < st ? "" : p < Math.min(st + PERSONA_LIFE, PERSONA_TO) ? "on" : "past";
+          if (state !== personaState[i]) {
+            personaState[i] = state;
+            words[i].classList.toggle("is-on", state === "on");
+            words[i].classList.toggle("is-past", state === "past");
+          }
+        });
+      }
+
+      // プロフィール：着地のあとに、1行ずつ浮かび上がる
+      const prof = profileRef.current;
+      if (prof) {
+        const on = p >= PROFILE_AT;
+        if (on !== profileOn) {
+          profileOn = on;
+          profileStart = now;
+          profileTyped = -1;
+          prof.classList.toggle("is-on", on);
+        }
+        const rows = !on ? 0 : reduced ? PROFILE.length : Math.floor(Math.max(0, now - profileStart - 200) / PROFILE_STEP) + 1;
+        if (rows !== profileTyped) {
+          profileTyped = rows;
+          prof.querySelectorAll(".prof__row").forEach((row, i) => row.classList.toggle("is-shown", i < rows));
+        }
+      }
+
+      // ブログのアイコン
+      blogRef.current?.classList.toggle("is-on", p >= BLOG.at);
+
+      // スキル表示
+      const stageBox = stageRef.current.getBoundingClientRect();
+      SKILLS.forEach((s, i) => {
+        const on = p >= s.at;
+        if (on !== shownNow[i]) {
+          shownNow[i] = on;
+          typeStart[i] = now;
+          setShown([...shownNow]);
+        }
+        const textEl = textRefs.current[i];
+        const line = lineRefs.current[i];
+        const dot = dotRefs.current[i];
+        if (!on) {
+          if (textEl) textEl.textContent = "";
+          if (line) line.style.opacity = "0";
+          if (dot) dot.style.opacity = "0";
+          return;
+        }
+        // 説明文を1文字ずつ打ち出す
+        const n = reduced ? s.text.length : Math.floor(clamp((now - typeStart[i] - 250) / 700) * s.text.length);
+        if (textEl) textEl.innerHTML = s.text.slice(0, n) + (n < s.text.length ? "<b></b>" : "");
+        // パネルからキャラクターの頭へ引き出し線
+        const panel = panelRefs.current[i];
+        if (panel && line && dot) {
+          const b = panel.getBoundingClientRect();
+          const x0 = b.left - stageBox.left;
+          const y0 = b.top - stageBox.top;
+          // カギ形の線（PC・スマホ共通）
+          //   上の窓：窓の下の辺から縦に降りて、胸の高さで人物へ曲がる
+          //   下の窓：窓の上の辺から縦に上がって、腰の高さで人物へ曲がる
+          //   線の先は人物の体の脇（左の窓は体の左側、右の窓は体の右側）
+          const above = y0 + b.height / 2 < headY;
+          const fromLeft = s.line === "right"; // 左側にある窓
+          const sx = x0 + b.width * (fromLeft ? 0.58 : 0.46);
+          const sy = above ? y0 + b.height : y0;
+          const ty = above ? chestY : waistY;
+          const gap = W * (above ? 0.045 : 0.02);
+          const tx = headX + (fromLeft ? -gap : gap);
+          line.setAttribute("points", `${sx},${sy} ${sx},${ty} ${tx},${ty}`);
+          dot.setAttribute("cx", tx);
+          dot.setAttribute("cy", ty);
+          line.style.opacity = "1";
+          dot.style.opacity = "1";
+        }
+      });
+
+      if (running) raf = requestAnimationFrame(frame);
+    };
+
+    // 画面に入っている間だけ描く
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !running) {
+        running = true;
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      } else if (!e.isIntersecting) {
+        running = false;
+        cancelAnimationFrame(raf);
+      }
+    });
+    io.observe(sectionRef.current);
+    window.addEventListener("resize", resize);
+
+    return () => {
+      running = false;
+      cancelAnimationFrame(raf);
+      io.disconnect();
+      window.removeEventListener("resize", resize);
+      scene.dispose();
+    };
+  }, []);
+
+  return (
+    <section ref={sectionRef} className="colony" aria-label="T.HASE">
+      <div ref={stageRef} className="colony__stage">
+        <canvas ref={glRef} className="colony__gl" aria-hidden="true" />
+        <div ref={veilRef} className="colony__veil" aria-hidden="true" />
+        <canvas ref={logoRef} className="colony__logo" role="img" aria-label="T.HASE" />
+        <svg ref={svgRef} className="colony__lines" aria-hidden="true">
+          {SKILLS.map((s, i) => (
+            <g key={s.id}>
+              <polyline ref={(el) => (lineRefs.current[i] = el)} className="colony__line" />
+              <circle ref={(el) => (dotRefs.current[i] = el)} className="colony__dot" r="2.5" />
+            </g>
+          ))}
+        </svg>
+        <div ref={personaRef} className="persona" aria-label="T.HASE について">
+          {PERSONA.map((w) => (
+            <span
+              key={w.t}
+              className={`persona__w ${w.ink ? `ink-${w.ink}` : ""}`}
+              style={{ left: `${w.x}%`, top: `${w.y}%`, fontSize: personaSize(w) }}
+              data-text={w.t}
+            >
+              {w.cap && <small className="persona__cap">{w.cap}</small>}
+              {w.t}
+            </span>
+          ))}
+        </div>
+        <section ref={profileRef} className="prof" aria-label="プロフィール">
+          <dl className="prof__body">
+            {PROFILE.map((r) => (
+              <div key={r.k} className={`prof__row prof__row--${r.k}`}>
+                <dt>{r.k}</dt>
+                <dd>
+                  {r.secondary ? (
+                    <>
+                      <span>{r.v}</span>
+                      <span className="prof__name-jp">{r.secondary}</span>
+                    </>
+                  ) : (
+                    r.v.split("|").map((part, i) => (
+                      <React.Fragment key={i}>
+                        {i > 0 && <br className="spBr" />}
+                        {part}
+                      </React.Fragment>
+                    ))
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <Link
+          ref={blogRef}
+          to={BLOG.to}
+          className="blogIcon"
+          style={{ left: `${(isSp ? BLOG.sp : BLOG.pc)[0]}%`, top: `${(isSp ? BLOG.sp : BLOG.pc)[1]}%` }}
+        >
+          <span className="blogIcon__mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32">
+              <path d="M7 5h13l5 5v17H7z" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M20 5v5h5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M11 15h10M11 19h10M11 23h6" stroke="currentColor" strokeWidth="1.8" />
+            </svg>
+          </span>
+          <span className="blogIcon__label">BLOG</span>
+        </Link>
+        <nav className="colony__skills" aria-label="スキル">
+          {SKILLS.map((s, i) => {
+            const [x, y] = isSp ? s.sp : s.pc;
+            return (
+              <div key={s.id} className="colony__slot" style={{ left: `${x}%`, top: `${y}%` }}>
+                <SkillPanel
+                  s={s}
+                  shown={shown[i]}
+                  panelRef={(el) => (panelRefs.current[i] = el)}
+                  textRef={(el) => (textRefs.current[i] = el)}
+                />
+              </div>
+            );
+          })}
+        </nav>
+        <p ref={hintRef} className="colony__hint">
+          Scroll
+        </p>
+      </div>
+    </section>
+  );
+}

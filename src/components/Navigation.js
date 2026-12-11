@@ -19,9 +19,9 @@ const Navigation = ({ onClose, isMobile = false }) => {
         </li>
         <li>
           <Link
-            to="/works"
+            to="/#works"
             onClick={onClose}
-            className={location.pathname.startsWith("/works") ? "active" : ""}
+            className={location.pathname === "/" && location.hash === "#works" ? "active" : ""}
           >
             Works
           </Link>

@@ -1,0 +1,803 @@
+// =========================================================
+// WEBサイト・アプリ：未来の研究所（ラボ）
+//   シアンの光・細い計器の線・グリッドの床。サイバーだけど清潔な研究所
+// =========================================================
+$l-cyan: #6ff3ff;
+$l-violet: #9a8cff;
+$l-lime: #c8ff5a;
+$l-ink: #03060c;
+$l-paper: #e9f4f7;
+$l-dim: #8aa3ad;
+$l-mono: ui-monospace, "SF Mono", Menlo, monospace;
+$l-jp: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
+$l-latin: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
+$l-pad: clamp(20px, 4vw, 56px);
+
+@mixin l-sp {
+  @media (max-width: 768px) {
+    @content;
+  }
+}
+
+.lab {
+  position: relative;
+  min-height: 100vh;
+  padding: 72px 0 40px;
+  color: $l-paper;
+
+  // ---------- 背景 ----------
+  &__bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background:
+      radial-gradient(80% 60% at 50% 0%, rgba(111, 243, 255, 0.14), transparent 70%),
+      radial-gradient(60% 50% at 100% 100%, rgba(154, 140, 255, 0.12), transparent 70%),
+      $l-ink;
+  }
+  // Nano Banana の絵（無ければ何も出ない）。暗く沈めて文字を読ませる
+  &__photo {
+    position: absolute;
+    inset: 0;
+    background-image: var(--bg-pc);
+    background-size: cover;
+    background-position: center 40%;
+    opacity: 0.6;
+    transform: scale(1.04);
+    animation: labDrift 40s ease-in-out infinite alternate;
+
+    @include l-sp {
+      background-image: var(--bg-sp);
+      background-position: center 30%;
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        repeating-linear-gradient(0deg, rgba(111, 243, 255, 0.03) 0 1px, transparent 1px 3px),
+        linear-gradient(180deg, rgba(3, 6, 12, 0.55) 0%, rgba(3, 6, 12, 0.35) 40%, rgba(3, 6, 12, 0.92) 100%),
+        radial-gradient(110% 80% at 50% 40%, transparent 40%, rgba(3, 6, 12, 0.85));
+    }
+  }
+  // 奥へ流れていくグリッドの床
+  &__floor {
+    position: absolute;
+    left: -50%;
+    right: -50%;
+    bottom: -10%;
+    height: 110%;
+    background-image:
+      linear-gradient(rgba(111, 243, 255, 0.28) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(111, 243, 255, 0.28) 1px, transparent 1px);
+    background-size: 64px 64px;
+    transform: perspective(520px) rotateX(60deg);
+    transform-origin: 50% 100%;
+    mask-image: linear-gradient(to top, #000 10%, transparent 85%);
+    -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 85%);
+    animation: labFloor 3.2s linear infinite;
+    opacity: 0.3;
+  }
+  // 画面を上から下へゆっくり横切る光の帯
+  &__sweep {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -20%;
+    height: 18%;
+    background: linear-gradient(180deg, transparent, rgba(111, 243, 255, 0.07) 60%, rgba(111, 243, 255, 0.18) 98%, transparent);
+    animation: labSweep 9s linear infinite;
+  }
+
+  &__inner {
+    position: relative;
+    z-index: 1;
+    max-width: calc(970px + 2 * #{$l-pad}); // 下層ページのコンテンツ幅は 970px で統一
+    margin: 0 auto;
+    padding: 0 $l-pad;
+  }
+}
+
+@keyframes labFloor {
+  to {
+    background-position: 0 64px;
+  }
+}
+@keyframes labSweep {
+  to {
+    transform: translateY(700%);
+  }
+}
+@keyframes labDrift {
+  to {
+    transform: scale(1.1) translate(-1.5%, -1%);
+  }
+}
+@keyframes labBlink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+// ---------- 右下の研究員 T.HASE（Music のベースの T.HASE と同じ置き方） ----------
+.labResearcher {
+  position: fixed;
+  right: 0;
+  bottom: 76px;
+  z-index: 3;
+  width: 315px;
+  height: 480px;
+  pointer-events: none;
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  // スマホ：右端に寄せて、TOP ボタンの上に乗っているように
+  @include l-sp {
+    right: -55px;
+    bottom: 16px;
+    width: 168px;
+    height: 255px;
+  }
+}
+
+// ---------- 上部の計器 ----------
+.labStatus {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  justify-content: space-between;
+  gap: 0;
+  margin: 8px 0 88px;
+  border-top: 1px solid rgba(111, 243, 255, 0.35);
+  border-bottom: 1px solid rgba(111, 243, 255, 0.15);
+  background: rgba(3, 10, 18, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+
+  &__cell {
+    padding: 10px 16px;
+    font-family: $l-mono;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    line-height: 1.5;
+    border-left: 1px solid rgba(111, 243, 255, 0.12);
+
+    &:first-child {
+      border-left: 0;
+    }
+    span {
+      display: block;
+      color: $l-dim;
+    }
+    b {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+      font-size: 12px;
+      color: $l-cyan;
+      white-space: nowrap;
+    }
+    em {
+      font-style: normal;
+      color: $l-paper;
+    }
+    &.is-live i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: $l-lime;
+      box-shadow: 0 0 10px $l-lime;
+      animation: labBlink 1.6s steps(2) infinite;
+    }
+    &.is-live b {
+      color: $l-lime;
+    }
+  }
+
+  @include l-sp {
+    grid-template-columns: repeat(2, 1fr);
+    margin-bottom: 64px;
+
+    &__cell {
+      border-left: 0;
+      border-top: 1px solid rgba(111, 243, 255, 0.1);
+      &:nth-child(-n + 2) {
+        border-top: 0;
+      }
+      &.is-live {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+}
+
+// ---------- 区画（WEB / APP） ----------
+.sector {
+  margin-bottom: 120px;
+
+  &__head {
+    margin-bottom: 36px;
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.7s, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    &.is-in {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  &__code {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    font-family: $l-mono;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: $l-cyan;
+
+    i {
+      flex: 0 0 80px;
+      height: 1px;
+      background: linear-gradient(90deg, $l-cyan, transparent);
+    }
+  }
+  &__en {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    font-family: $l-latin;
+    font-size: clamp(52px, 9vw, 120px);
+    font-weight: 800;
+    font-stretch: 62%;
+    font-variation-settings: "wdth" 62;
+    line-height: 0.9;
+    letter-spacing: 0.01em;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(111, 243, 255, 0.85);
+    text-shadow: 0 0 24px rgba(111, 243, 255, 0.25);
+  }
+  &__ja {
+    font-family: $l-jp;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: $l-paper;
+    -webkit-text-stroke: 0;
+    text-shadow: none;
+  }
+  &__copy {
+    margin-top: 14px;
+    font-family: $l-jp;
+    font-size: clamp(15px, 1.6vw, 18px);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+
+  &__pods {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+
+    @media (max-width: 1000px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @include l-sp {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+  }
+}
+
+// ---------- 標本カプセル（カード） ----------
+.pod {
+  // 起動前は枠ごと隠しておく（li 自体を隠すと画面に入ったことが検知できないので、中の枠に付ける）
+  .pod__frame {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+  }
+
+  &.is-in {
+    .pod__frame {
+      opacity: 1;
+      clip-path: inset(-20px -20px -80px -20px);
+      transition:
+        opacity 0.2s var(--d, 0s),
+        clip-path 0.9s cubic-bezier(0.7, 0, 0.2, 1) var(--d, 0s),
+        border-color 0.3s,
+        box-shadow 0.3s,
+        transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .pod__visual img {
+      animation: podBoot 0.9s steps(1) calc(var(--d, 0s) + 0.5s) both;
+    }
+  }
+
+  &__frame {
+    position: relative;
+    height: 100%;
+    padding: 14px;
+    background:
+      linear-gradient(180deg, rgba(111, 243, 255, 0.06), rgba(3, 10, 18, 0.7) 40%),
+      rgba(3, 8, 14, 0.72);
+    border: 1px solid rgba(111, 243, 255, 0.16);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: border-color 0.3s, box-shadow 0.3s, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  &:hover &__frame,
+  &:focus-within &__frame {
+    border-color: rgba(111, 243, 255, 0.55);
+    box-shadow: 0 0 0 1px rgba(111, 243, 255, 0.15), 0 18px 60px -20px rgba(111, 243, 255, 0.45);
+    transform: translateY(-4px);
+  }
+
+  // 四隅のかぎ括弧
+  &__corner {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border: 0 solid $l-cyan;
+    pointer-events: none;
+
+    &:nth-of-type(1) {
+      top: -1px;
+      left: -1px;
+      border-top-width: 2px;
+      border-left-width: 2px;
+    }
+    &:nth-of-type(2) {
+      top: -1px;
+      right: -1px;
+      border-top-width: 2px;
+      border-right-width: 2px;
+    }
+    &:nth-of-type(3) {
+      bottom: -1px;
+      left: -1px;
+      border-bottom-width: 2px;
+      border-left-width: 2px;
+    }
+    &:nth-of-type(4) {
+      bottom: -1px;
+      right: -1px;
+      border-bottom-width: 2px;
+      border-right-width: 2px;
+    }
+  }
+
+  &__meta {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-family: $l-mono;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: $l-dim;
+  }
+  &__online {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: $l-lime;
+
+    i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: $l-lime;
+      box-shadow: 0 0 8px $l-lime;
+      animation: labBlink 1.6s steps(2) infinite;
+    }
+  }
+
+  // 標本の絵（正方形）
+  &__visual {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    background: #050b12;
+    border: 1px solid rgba(111, 243, 255, 0.12);
+  }
+  &__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.4s;
+      filter: saturate(0.85) brightness(0.92);
+    }
+  }
+  &:hover &__img img {
+    transform: scale(1.05);
+    filter: saturate(1.05) brightness(1);
+  }
+
+  // アプリのアイコン：色の面の中央に浮かぶ。周りをホログラムの輪が回る
+  &__iconStage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    background:
+      radial-gradient(60% 60% at 50% 45%, color-mix(in srgb, var(--tint) 70%, #fff 8%), transparent 72%),
+      radial-gradient(circle at 50% 50%, rgba(111, 243, 255, 0.12), transparent 60%),
+      #04090f;
+  }
+  &__icon {
+    position: relative;
+    z-index: 1;
+    width: 40%;
+    border-radius: 22%;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    animation: podFloat 5s ease-in-out infinite;
+  }
+  &__ring {
+    position: absolute;
+    width: 66%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px dashed rgba(111, 243, 255, 0.45);
+    animation: podSpin 18s linear infinite;
+
+    &.is-2 {
+      width: 80%;
+      border: 1px solid transparent;
+      border-top-color: rgba(154, 140, 255, 0.7);
+      border-bottom-color: rgba(111, 243, 255, 0.35);
+      animation-duration: 7s;
+      animation-direction: reverse;
+    }
+  }
+  &__empty {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    font-family: $l-mono;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: $l-dim;
+  }
+
+  // 絵の上：細かい格子と、ホバーで上から下へ走るスキャン線
+  &__grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(111, 243, 255, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(111, 243, 255, 0.06) 1px, transparent 1px);
+    background-size: 24px 24px;
+    pointer-events: none;
+  }
+  &__scan {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 30%;
+    background: linear-gradient(180deg, transparent, rgba(111, 243, 255, 0.22) 92%, rgba(200, 255, 255, 0.8) 100%);
+    transform: translateY(-110%);
+    pointer-events: none;
+    mix-blend-mode: screen;
+  }
+  &:hover &__scan,
+  &:focus-within &__scan {
+    animation: podScan 1.4s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+  }
+
+  &__body {
+    padding: 16px 4px 4px;
+  }
+  &__type {
+    font-family: $l-mono;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: $l-cyan;
+  }
+  &__title {
+    position: relative;
+    margin-top: 4px;
+    font-family: $l-jp;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 0.03em;
+  }
+  // ホバーで題名に色ずれが一瞬走る
+  &:hover &__title::before,
+  &:hover &__title::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  &:hover &__title::before {
+    color: $l-cyan;
+    transform: translateX(-2px);
+    mix-blend-mode: screen;
+    animation: podGlitch 0.35s steps(2) 1;
+    opacity: 0;
+  }
+  &:hover &__title::after {
+    color: $l-violet;
+    transform: translateX(2px);
+    mix-blend-mode: screen;
+    animation: podGlitch 0.35s steps(2) 0.05s 1;
+    opacity: 0;
+  }
+  &__text {
+    margin-top: 8px;
+    font-family: $l-jp;
+    font-size: 13px;
+    line-height: 1.85;
+    color: #b9cad1;
+  }
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      font-family: $l-jp;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-decoration: none;
+      color: $l-paper;
+      border: 1px solid rgba(111, 243, 255, 0.35);
+      background: rgba(111, 243, 255, 0.05);
+      transition: background 0.25s, color 0.25s, border-color 0.25s;
+
+      &:hover,
+      &:focus-visible {
+        color: $l-ink;
+        background: $l-cyan;
+        border-color: $l-cyan;
+      }
+    }
+  }
+  &__linkMark {
+    font-size: 9px;
+    color: $l-cyan;
+  }
+  a:hover &__linkMark,
+  a:focus-visible &__linkMark {
+    color: $l-ink;
+  }
+  &__linkArrow {
+    font-family: $l-mono;
+    font-size: 11px;
+  }
+}
+
+@keyframes podScan {
+  to {
+    transform: translateY(380%);
+  }
+}
+@keyframes podSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes podFloat {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes podGlitch {
+  0% {
+    opacity: 0.9;
+    clip-path: inset(10% 0 55% 0);
+  }
+  50% {
+    opacity: 0.9;
+    clip-path: inset(60% 0 8% 0);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+// カードが起動するときに、絵が一瞬ちらつく
+@keyframes podBoot {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.8;
+  }
+  25% {
+    opacity: 0.1;
+  }
+  40% {
+    opacity: 1;
+    filter: hue-rotate(90deg) brightness(1.6);
+  }
+  55% {
+    opacity: 0.4;
+  }
+  70%,
+  100% {
+    opacity: 1;
+  }
+}
+
+// ---------- スマホ：絵を左・説明を右の横長カードにして、縦幅をつめる ----------
+@include l-sp {
+  .pod__frame {
+    display: grid;
+    grid-template-columns: 108px minmax(0, 1fr);
+    column-gap: 14px;
+    align-items: start;
+    padding: 12px;
+  }
+  .pod:hover .pod__frame {
+    transform: none;
+  }
+  .pod__meta {
+    grid-column: 1 / -1;
+    margin-bottom: 8px;
+  }
+  .pod__visual {
+    grid-column: 1;
+  }
+  .pod__body {
+    grid-column: 2;
+    padding: 0;
+  }
+  .pod__type {
+    font-size: 10px;
+  }
+  .pod__title {
+    margin-top: 2px;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  .pod__text {
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.65;
+  }
+  .pod__links {
+    gap: 6px;
+    margin-top: 8px;
+
+    a {
+      gap: 6px;
+      padding: 5px 9px;
+      font-size: 11px;
+    }
+  }
+  .pod__iconStage .pod__icon {
+    width: 46%;
+  }
+  .sector {
+    margin-bottom: 80px;
+  }
+  .sector__head {
+    margin-bottom: 24px;
+  }
+}
+
+// ---------- 下の「ご相談は PO へ」 ----------
+.labCall {
+  position: relative;
+  margin: 40px 0 80px;
+  padding: clamp(28px, 4vw, 48px);
+  text-align: center;
+  border: 1px solid rgba(111, 243, 255, 0.25);
+  background:
+    radial-gradient(70% 120% at 50% 0%, rgba(111, 243, 255, 0.12), transparent 70%),
+    rgba(3, 8, 14, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+
+  &__code {
+    font-family: $l-mono;
+    font-size: 11px;
+    letter-spacing: 0.24em;
+    color: $l-cyan;
+  }
+  &__title {
+    margin-top: 12px;
+    font-family: $l-jp;
+    font-size: clamp(17px, 2.2vw, 24px);
+    font-weight: 700;
+    line-height: 1.6;
+  }
+  &__text {
+    margin-top: 8px;
+    font-family: $l-jp;
+    font-size: 13px;
+    color: #b9cad1;
+  }
+  &__btns {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 24px;
+
+    // スマホ：2つのボタンを縦に並べて、横幅をそろえる
+    @include l-sp {
+      flex-direction: column;
+      align-items: stretch;
+
+      .labBtn {
+        justify-content: center;
+      }
+    }
+  }
+}
+
+.labBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 22px;
+  font-family: $l-jp;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  color: $l-paper;
+  border: 1px solid rgba(111, 243, 255, 0.5);
+  transition: background 0.25s, color 0.25s, box-shadow 0.25s;
+
+  &:hover,
+  &:focus-visible {
+    background: rgba(111, 243, 255, 0.12);
+    box-shadow: 0 0 24px rgba(111, 243, 255, 0.3);
+  }
+  &.is-primary {
+    color: $l-ink;
+    background: $l-cyan;
+    border-color: $l-cyan;
+
+    &:hover,
+    &:focus-visible {
+      background: #b8fbff;
+    }
+  }
+}
+
+// 「視差効果を減らす」設定の人には動きを止める
+@media (prefers-reduced-motion: reduce) {
+  .lab__photo,
+  .lab__floor,
+  .lab__sweep,
+  .pod__ring,
+  .pod__icon,
+  .pod__online i,
+  .labStatus__cell.is-live i {
+    animation: none !important;
+  }
+  .pod .pod__frame,
+  .sector__head {
+    opacity: 1;
+    clip-path: none;
+    transform: none;
+    transition: none;
+  }
+  .pod.is-in .pod__visual img {
+    animation: none;
+  }
+}

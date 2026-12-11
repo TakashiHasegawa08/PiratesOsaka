@@ -1,12 +1,10 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import Posts from "./components/Posts"; // トップページ
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import Posts from "./components/Posts"; // 旧トップページ（比較用に /old で見られる）
+import PoHome from "./components/po/PoHome"; // 新トップページ（1ページ構成）
 // music・illustration・blog は t-hase.p-o.ltd に移転（src/t-hase）
 import ExternalRedirect from "./components/ExternalRedirect";
-import WorksIndex from "./components/works/WorksIndex";
-import WorkDetail from "./components/works/WorkDetail";
-import { PageWipeProvider } from "./components/works/motion";
 import ContactPage from "./components/ContactPage";
 import Event250811 from "./components/event/event250811";
 import Event260726_02 from "./components/event/event260726_02";
@@ -30,11 +28,11 @@ function App() {
   return (
     // 本番環境・ローカル環境と、ステージング環境（サブディレクトリ）   <Router basename="/test01">
     <Router>
-      <PageWipeProvider>
       <Routes>
-        <Route path="/" element={<Posts />} /> {/* トップページ */}
-        <Route path="/works" element={<WorksIndex />} />
-        <Route path="/works/:slug" element={<WorkDetail />} />
+        <Route path="/" element={<PoHome />} /> {/* トップページ */}
+        <Route path="/old" element={<Posts />} /> {/* 旧トップ（確認用。公開前に外す） */}
+        {/* Works はトップページ内にまとめたので、旧URLはトップの Works へ */}
+        <Route path="/works/*" element={<Navigate to="/#works" replace />} />
         {/* 移転したページ → t-hase.p-o.ltd へ転送 */}
         <Route path="/post/:slug" element={<ExternalRedirect to="/post/:slug" />} />
         <Route path="/music" element={<ExternalRedirect to="/music" />} />
@@ -58,7 +56,6 @@ function App() {
         <Route path="/app/cinetone" element={<CineToneCameraPrivacy />} />
         <Route path="/app/eventregister" element={<EventRegisterPrivacy />} />
       </Routes>
-      </PageWipeProvider>
     </Router>
   );
 }

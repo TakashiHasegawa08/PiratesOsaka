@@ -1,179 +1,182 @@
 // =========================================================
-// Works（実績）データ
-//   トップの Works セクション・/works 一覧・/works/:slug 詳細で共通して使う
-//   並び順 = 表示順。category は CATEGORIES の key
-// ---------------------------------------------------------
-// 受託の制作事例を追加するときのひな形:
-// {
-//   slug: "orb-instagram",            // URL（/works/orb-instagram）
-//   title: "ORB Instagram 運用",
-//   category: "client",
-//   client: "ORB",
-//   year: "2026",
-//   role: ["SNS運用", "撮影", "デザイン"],
-//   image: "/img/works/orb.jpg",       // 横長 16:10 推奨
-//   url: "https://www.instagram.com/...",
-//   urlLabel: "Instagram を見る",
-//   lead: "一覧に出る1〜2行の説明",
-//   body: ["詳細ページの本文（段落ごと）"],
-// },
+// Works（実績）データ — トップページの Works セクションで使う
+//
+//   GROUPS : 大項目 > 小項目 の並びと、小項目の概要文
+//            subs[].items に実績の slug を表示順に並べる（同じ実績を複数の小項目に入れてよい）
+//   WORKS  : 実績1件ずつの中身（モーダルに出る内容）
+//
+// 画像
+//   thumb : 一覧の正方形サムネイル（未設定ならグレーのダミー）
+//   image : モーダルの横長画像（未設定なら thumb → ダミー）
 // =========================================================
 
-export const CATEGORIES = [
-  { key: "all", label: "All" },
-  { key: "client", label: "Client" },
-  { key: "app", label: "App" },
-  { key: "web", label: "Web" },
-  { key: "project", label: "Project" },
-  { key: "event", label: "Event" },
+export const GROUPS = [
+  {
+    key: "advertise",
+    label: "Advertise",
+    subs: [
+      {
+        key: "graphic",
+        label: "Graphic",
+        text: "チラシやポスター、ロゴ、イラストなど、伝えたいことをひと目で届くかたちにします。",
+        items: [],
+        // 掲載できない実績が多いので、問い合わせへの案内を出す
+        contactNote: true,
+      },
+      {
+        key: "web",
+        label: "Web",
+        text: "Webサイトの企画からデザイン、開発、公開後の更新まで一貫して手がけます。",
+        items: ["world-music-charts"],
+      },
+      {
+        key: "video",
+        label: "Video",
+        text: "撮影素材の編集からテロップ、音楽まで。伝わるテンポの動画に仕上げます。",
+        items: ["watakushigoto"],
+      },
+      {
+        key: "promotion",
+        label: "Promotion",
+        text: "SNS運用、Webサイト、イベントを組み合わせて、お店やサービスの宣伝をまるごと支援します。",
+        items: ["orb"],
+      },
+    ],
+  },
+  {
+    key: "app",
+    label: "App",
+    subs: [
+      {
+        key: "app",
+        label: null, // 小項目が1つだけなので名前は出さない
+        text: "毎日の「ちょっと不便」を解消する、シンプルで手になじむアプリをつくっています。",
+        items: ["guitap", "tasktime", "buycycle"],
+      },
+    ],
+  },
+  {
+    key: "project",
+    label: "Project",
+    subs: [
+      {
+        key: "project",
+        label: null,
+        text: "依頼を待たずに、自分たちで企画して動かしているプロジェクトです。",
+        items: ["watakushigoto", "geminids2", "pirates-books"],
+      },
+    ],
+  },
+  {
+    key: "event",
+    label: "Event",
+    subs: [
+      {
+        key: "playing-music",
+        label: "Playing music",
+        text: "楽器にさわる、みんなで演奏する。音楽を「聴く」から「やる」に変えるイベントを企画・運営しています。",
+        items: ["bandyarou", "music-night"],
+      },
+    ],
+  },
 ];
 
-export const works = [
-  {
-    slug: "guitap",
-    title: "Guitap",
-    subtitle: "スマホギター iPhoneアプリ",
-    category: "app",
-    role: ["企画", "デザイン", "iOS開発"],
-    image: "/img/board_GT.jpg",
-    url: "https://apps.apple.com/jp/app/guitap-pocket-guitar/id6773235836",
-    urlLabel: "App Store で見る",
-    lead: "iPhoneをギターのように構えて、画面の弦をタップ＆ストロークして演奏できるバーチャルギター。",
-    body: [
-      "Guitap（ギタップ）は、iPhoneをギターのように構え、画面の弦をタップ＆ストロークして演奏を楽しめるバーチャルギターアプリです。",
-      "アコギ・エレキの音色やコード練習、チョーキングなど、多彩な演奏表現を手軽に楽しめます。",
-    ],
-  },
-  {
-    slug: "tasktime",
-    title: "TaskTime",
-    subtitle: "チームのためのタスク・スケジュール管理アプリ",
-    category: "app",
-    role: ["企画", "デザイン", "フロントエンド", "バックエンド"],
-    image: "/img/board_TT.jpg",
-    url: "https://tasktime.tech/trial/",
-    urlLabel: "TaskTime を試す",
-    lead: "タスクもスケジュールもガントチャートで一元管理。チームの予定と作業時間を見える化する無料ツール。",
-    body: [
-      "スケジュール×工数管理のカレンダーアプリ『TaskTime』。タスクもスケジュールも、ガントチャートで一元管理。チーム全体の予定と作業時間を「見える化」して、ムダを削減し効率を上げます。",
-      "無料で使える、シンプルなのに高機能なタスク管理ツールです。",
-    ],
-    specs: [
-      {
-        label: "主な機能",
-        items: [
-          "プロジェクト／タスク登録＆編集（ガントチャート形式）",
-          "担当者別の工数（時間）入力と集計",
-          "管理者ダッシュボード、メンバーの招待と認証管理",
-          "Firebase Authentication によるログイン",
-        ],
-      },
-      {
-        label: "フロントエンド",
-        items: [
-          "React",
-          "React DnD によるドラッグ＆ドロップ",
-          "react-datepicker による日付選択",
-          "GSAP + ScrollTrigger によるアニメーション",
-          "Three.js（@react-three/fiber）による3Dロゴ演出",
-        ],
-      },
-      {
-        label: "バックエンド",
-        items: [
-          "Firestore（リアルタイムデータベース）",
-          "Authentication（Googleログイン）",
-          "Cloud Functions（ユーザー作成・メール送信）",
-          "Storage / Hosting",
-        ],
-      },
-    ],
-  },
-  {
-    slug: "buycycle",
-    title: "BuyCycle",
-    subtitle: "買い物リスト iPhoneアプリ",
-    category: "app",
-    role: ["企画", "デザイン", "iOS開発"],
-    image: "/img/board_BC.jpg",
-    url: "https://apps.apple.com/jp/app/buycycle/id6758200587",
-    urlLabel: "App Store で見る",
-    lead: "「買うもの」と「家にあるもの」を分けて管理できる、毎日の買い物のためのリストアプリ。",
-    body: [
-      "BuyCycle は、毎日の買い物をシンプルに管理できるリストアプリです。",
-      "「買うもの」と「家にあるもの」を分けて管理でき、ボタン操作やドラッグ操作で直感的に整理できます。毎日の小さな買い物を、迷わず、ストレスなく。",
-    ],
-  },
-  {
-    slug: "world-music-charts",
+export const CONTACT_NOTE = "掲載できない実績もございます。制作事例をご覧になりたい方は";
+
+export const WORKS = {
+  "world-music-charts": {
     title: "World Music Charts",
-    subtitle: "Webサイト",
-    category: "web",
+    text: "世界18か国の Apple Music Top 10 を、地図から探して聴けるWebサイト。国をたどりながら、まだ知らなかった一曲に出会えます。",
     role: ["企画", "デザイン", "開発"],
     image: "/img/board_WMC.jpg",
-    url: "https://p-o.ltd/World-Music-Charts/",
-    urlLabel: "サイトを見る",
-    lead: "世界18か国の Apple Music Top 10 を地図から探索できるWebサイト。",
-    body: [
-      "世界18か国の Apple Music Top 10 を地図から探索できるWebサイトです。",
-      "各国のランキングをたどりながら、楽曲やアーティストをチェック。世界で聴かれている音楽を通じて、まだ知らなかった一曲との出会いを楽しめます。",
-    ],
+    links: [{ label: "サイトを見る", url: "https://p-o.ltd/World-Music-Charts/" }],
   },
-  {
-    slug: "watakushigoto",
+  watakushigoto: {
     title: "ワタクシゴト",
-    subtitle: "YouTubeチャンネル",
-    category: "project",
+    text: "「ワタシとシゴト」をテーマに、ゲストの仕事への想いを「過去・いま・未来」の視点から聞くYouTubeインタビューチャンネル。企画から撮影・編集・運営までを担当しています。",
     role: ["企画", "撮影", "編集", "運営"],
     image: "/img/board_WM.jpg",
-    url: "https://www.watakushigoto.work/",
-    urlLabel: "ワタクシゴトを見る",
-    lead: "「ワタシとシゴト」をテーマに、ゲストの仕事への想いを届けるインタビューチャンネル。",
-    body: [
-      "「ワタシとシゴト」をテーマに、ゲストの仕事への想いや人生のストーリーを「過去・いま・未来」の視点から届けるYouTubeチャンネルを制作・運営しています。",
+    links: [{ label: "ワタクシゴトを見る", url: "https://www.watakushigoto.work/" }],
+  },
+  orb: {
+    title: "ORB",
+    text: "ORB の宣伝活動を、SNS運用・Webサイト・イベントの3つの面から継続して支援しています。お店を知ってもらうところから、足を運んでもらうところまで。",
+    role: ["SNS運用", "Webサイト制作", "イベント企画"],
+    image: null,
+    links: [{ label: "ORB のサイトを見る", url: "https://orb-music.com/" }],
+    // 横断的な取り組みを、領域ごとに分けて見せる
+    sections: [
+      { label: "SNS運用", text: "Instagram の投稿企画・撮影・運用を担当。" },
+      { label: "Webサイト制作", text: "お店の情報を伝える公式サイトを制作。", link: { label: "サイトを見る", url: "https://orb-music.com/" } },
+      { label: "イベント", text: "90年代の曲を演奏する「Music Night」を開催。", work: "music-night" },
     ],
   },
-  {
-    slug: "geminids2",
+  guitap: {
+    title: "Guitap",
+    text: "iPhone をギターのように構えて、画面の弦をタップ＆ストロークして演奏できるバーチャルギター。アコギ・エレキの音色やコード練習、チョーキングまで楽しめます。",
+    role: ["企画", "デザイン", "iOS開発"],
+    image: "/img/board_GT.jpg",
+    links: [{ label: "App Store で見る", url: "https://apps.apple.com/jp/app/guitap-pocket-guitar/id6773235836" }],
+  },
+  tasktime: {
+    title: "TaskTime",
+    text: "タスクもスケジュールもガントチャートで一元管理できる、チームのための工数管理アプリ。予定と作業時間を「見える化」して、ムダを減らします。",
+    role: ["企画", "デザイン", "フロントエンド", "バックエンド"],
+    image: "/img/board_TT.jpg",
+    links: [{ label: "TaskTime を試す", url: "https://tasktime.tech/trial/" }],
+  },
+  buycycle: {
+    title: "BuyCycle",
+    text: "「買うもの」と「家にあるもの」を分けて管理できる買い物リストアプリ。ボタンやドラッグで直感的に整理できます。",
+    role: ["企画", "デザイン", "iOS開発"],
+    image: "/img/board_BC.jpg",
+    links: [{ label: "App Store で見る", url: "https://apps.apple.com/jp/app/buycycle/id6758200587" }],
+  },
+  geminids2: {
     title: "Geminids2",
-    subtitle: "ガールズボーカルユニット",
-    category: "project",
+    text: "「宇宙でライブしたい！」がコンセプトのガールズボーカルユニット。楽曲制作を含め、T.HASE がトータルプロデュースしています。",
     role: ["トータルプロデュース", "作曲"],
     image: "/img/board_Gemi.jpg",
-    url: "https://geminids2.com",
-    urlLabel: "Geminids2 を見る",
-    lead: "「宇宙でライブしたい！」がコンセプトのガールズボーカルユニット。",
-    body: [
-      "「宇宙でライブしたい！」がコンセプトのガールズボーカルユニット。T.HASE によるトータルプロデュースです。",
+    links: [
+      { label: "公式サイトを見る", url: "https://geminids2.com" },
+      { label: "T.HASE で楽曲を聴く", url: "https://t-hase.p-o.ltd/music", thase: "/music" },
     ],
   },
-  {
-    slug: "pirates-books",
+  "pirates-books": {
     title: "Pirates Books",
-    subtitle: "出版",
-    category: "project",
+    text: "作家・黒澤優子、編集者・金川信亮、発行者・長谷川崇の3人のユニットでつくった本。",
     role: ["発行"],
     image: "/img/board_PB.jpg",
-    url: "https://piratesbooks.lovesick.jp/",
-    urlLabel: "Pirates Books を見る",
-    lead: "作家・編集者・発行者の3人のユニットでつくった本。",
-    body: ["作家：黒澤優子、編集者：金川信亮、発行者：長谷川崇 によるユニットで本をつくりました。"],
+    links: [{ label: "Pirates Books を見る", url: "https://piratesbooks.lovesick.jp/" }],
   },
-  {
-    slug: "bandyarou",
+  bandyarou: {
     title: "バンドヤロウ",
-    subtitle: "音楽ワークショップ",
-    category: "event",
+    text: "初心者が気軽にバンド楽器にさわれる音楽ワークショップ。ギター、ベース、ピアノ、ドラムがそろった会場で、手ぶらでセッションを楽しめます。",
     role: ["企画", "運営"],
     image: "/img/board_BY.jpg",
-    url: "https://tunagate.com/circle/225613",
-    urlLabel: "イベントページを見る",
-    lead: "初心者が気軽にバンド楽器に触れて楽しめる音楽ワークショップ。",
-    body: [
-      "初心者が気軽にバンド楽器に触れて楽しめる音楽ワークショップを開催しています。",
-      "ギター、ベース、ピアノ、ドラムがそろった会場で、自由な演奏や簡単なセッションを楽しめます。楽器は用意しているため、手ぶらでも参加できます。",
-    ],
+    links: [{ label: "イベントページを見る", url: "https://tunagate.com/circle/225613" }],
   },
-];
+  "music-night": {
+    title: "Music Night",
+    text: "90年代の名曲をみんなで演奏するイベント。ORB を会場に開催しています。",
+    role: ["企画", "運営", "演奏"],
+    image: null,
+    links: [],
+  },
+};
 
-export const categoryLabel = (key) => CATEGORIES.find((c) => c.key === key)?.label || key;
+// 大項目の中の実績（重複なし・表示順）。モーダルの「前へ／次へ」に使う
+export const groupItems = (groupKey) => {
+  const g = GROUPS.find((x) => x.key === groupKey);
+  const seen = new Set();
+  const list = [];
+  g.subs.forEach((s) =>
+    s.items.forEach((slug) => {
+      if (!seen.has(slug)) {
+        seen.add(slug);
+        list.push(slug);
+      }
+    }),
+  );
+  return list;
+};

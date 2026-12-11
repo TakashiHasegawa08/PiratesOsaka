@@ -178,6 +178,11 @@ const thaseConfig = (argv) => {
             to: path.resolve(__dirname, "dist/t-hase"),
             globOptions: { ignore: ["**/index.html", "**/.DS_Store"], dot: true },
           },
+          {
+            // 旧サイトと共通のスクリプト（スクロールで表示）
+            from: path.resolve(__dirname, "public/js/scrollFadeIn.js"),
+            to: path.resolve(__dirname, "dist/t-hase/js/scrollFadeIn.js"),
+          },
         ],
       }),
       new webpack.DefinePlugin({

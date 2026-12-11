@@ -2,21 +2,24 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { PlayerProvider } from "./components/Player";
 import Layout from "./components/Layout";
 import Home from "./pages/Home";
 import Music from "./pages/Music";
 import Illustration from "./pages/Illustration";
 import Blog from "./pages/Blog";
 import Post from "./pages/Post";
+import Personality from "./pages/Personality";
+import Lab from "./pages/Lab";
 import NotFound from "./pages/NotFound";
 import "@fontsource-variable/archivo/standard.css"; // 字幅（wdth）と太さ（wght）を動かせる可変フォント
 import "./styles/main.scss";
+import "./styles/legacy.scss"; // Music・イラスト・ブログ（旧サイトのレイアウト＋黒背景）
+import "./styles/personality.scss"; // Personality（宇宙船の中）
+import "./styles/lab.scss"; // WEBサイト・アプリ（未来の研究所）
 
 function App() {
   return (
     <BrowserRouter>
-      <PlayerProvider>
         <Layout>
           <Routes>
             <Route path="/" element={<Home />} />
@@ -25,10 +28,11 @@ function App() {
             <Route path="/illustrationWorks" element={<Navigate to="/illustration" replace />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/post/:slug" element={<Post />} />
+            <Route path="/personality" element={<Personality />} />
+            <Route path="/web" element={<Lab />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Layout>
-      </PlayerProvider>
     </BrowserRouter>
   );
 }
