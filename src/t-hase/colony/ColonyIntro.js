@@ -4,11 +4,12 @@
 //   2. 真上からの俯瞰 → 回り込んで壁を横から → 壁に沿って下る
 //   3. キャラクターが回りながら現れ、地面に着地
 //   4. 降下中、T.HASE をあらわすワードが周りに次々と浮かぶ
-//   5. 着地の少し前から、ゲームの小窓風のスキル表示が出る（押すと各ページへ）
+//   5. 着地の少し前から、ゲームの小窓風の「特徴（TRAIT）」の表示が出る（押すと各ページへ）
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { createColonyScene } from "./scene";
 import { createLogo } from "./logo";
+import { scrollToY } from "../lib/smoothScroll";
 
 // スキル表示：x・y は画面に対する位置（%）、sp はスマホでの位置
 //   line：引き出し線を出す辺（right / left / bottom）
@@ -27,23 +28,23 @@ const BLOG = { to: "/blog", at: 0.95, pc: [30, 44], sp: [5, 44] };
 //   ロゴが散ったらすぐ始まり、1語ずつ画面の離れた位置に大きく浮かび上がっては消える
 //   x・y：ワードの中心の位置（画面に対する %）。続けて出るワード同士は離しておく
 //   ink：pink / cyan で色ベタの帯に抜き文字　cap：左上に小さく添える見出し（「好きな食べ物」など）
+//   scale：ほかのワードより小さく（控えめに）したいときの倍率
 //   ※ p-o.ltd のプロフィールから拾った仮の内容。あとで差し替え・追加してください
 const PERSONA = [
   { t: "創り人。", x: 50, y: 46 },
-  { t: "兵庫県尼崎市", x: 36, y: 26, ink: "pink" },
-  { t: "いくら", cap: "好きな食べ物", x: 60, y: 72 },
-  { t: "赤ワイン・日本酒", cap: "好きなお酒", x: 44, y: 30 },
-  { t: "Producer", x: 34, y: 68, ink: "cyan" },
-  { t: "株式会社PO", x: 58, y: 46 },
-  { t: "音楽", x: 40, y: 30 },
+  { t: "兵庫県尼崎市", cap: "出身", x: 36, y: 26, ink: "pink" },
+  { t: "赤ワイン", cap: "好きなお酒", x: 62, y: 70, scale: 0.6 }, // ほかより控えめに小さく
+  { t: "株式会社PO", x: 56, y: 48 },
+  { t: "DTMer", x: 40, y: 30, ink: "cyan" },
   { t: "イラストレーション", x: 52, y: 74 },
-  { t: "ラガマフィン", cap: "ベース", x: 46, y: 26, ink: "pink" },
+  { t: "Bass", cap: "パート", x: 46, y: 26, ink: "pink" },
   { t: "バンドヤロウ", x: 54, y: 70 },
   { t: "Geminids2", x: 50, y: 28, cap: "プロデューサー" },
   { t: "ワタクシゴト", x: 40, y: 70, ink: "cyan" },
   { t: "フットサル", x: 58, y: 26 },
   { t: "ガンバ大阪", cap: "サポーター", x: 50, y: 72 },
-  { t: "FCイワシーズ所属", x: 44, y: 26 },
+  { t: "FCイワシーズ", cap: "フットサルチーム", x: 44, y: 26 },
+  { t: "ドラマ好き", x: 58, y: 70, scale: 0.6 }, // 控えめに小さく
 ];
 const PERSONA_FROM = 0.14; // ロゴが散りきったところ
 const PERSONA_TO = 0.79; // キャラクターが落ち始める前
@@ -54,7 +55,8 @@ const PERSONA_LIFE = PERSONA_STEP * 1.7; // ひとつが出ている長さ（同
 const personaSize = (w) => {
   const len = [...w.t].reduce((n, c) => n + (/[\x20-\x7e]/.test(c) ? 0.6 : 1), 0) + (w.ink ? 0.4 : 0);
   const room = 2 * Math.min(w.x, 100 - w.x) - 8; // 左右の余白 4vw ずつ
-  return `min(${Math.min(15, room / len).toFixed(2)}vw, 22vh)`;
+  const k = w.scale || 1;
+  return `min(${(Math.min(15, room / len) * k).toFixed(2)}vw, ${(22 * k).toFixed(1)}vh)`;
 };
 
 // 着地したあとに、人物の右に白い文字で浮かび上がるプロフィール（スキルの窓とは別の表現）
@@ -62,7 +64,7 @@ const personaSize = (w) => {
 //   ※「about」の文は仮。あとで差し替えてください
 const PROFILE_AT = 0.97;
 const PROFILE = [
-  { k: "whoami", v: "T.HASE", secondary: "長谷川 崇" },
+  { k: "name", v: "T.HASE", secondary: "長谷川 崇" },
   { k: "born", v: "1975.08.12|（昭和50年）" }, // | はスマホだけ改行
   { k: "hometown", v: "兵庫県尼崎市" },
   { k: "role", v: "株式会社PO 代表" },
@@ -78,7 +80,7 @@ function SkillPanel({ s, shown, panelRef, textRef }) {
   const inner = (
     <>
       <span className="hud__head">
-        <span>SKILL_{s.id}</span>
+        <span>TRAIT_{s.id}</span>
         <i>// {s.tag}</i>
       </span>
       <span className="hud__title" data-text={s.title}>
@@ -89,9 +91,19 @@ function SkillPanel({ s, shown, panelRef, textRef }) {
       </span>
       <span className="hud__text" ref={textRef} aria-label={s.text} />
       <span className="hud__foot">
-        <span>OPEN</span>
+        {/* 押せることを伝える：レーダーの点（輪が広がる）＋光の帯が流れる文字＋順番に光る山形 */}
+        <span className="hud__action">
+          <span className="hud__ping" aria-hidden="true" />
+          <span className="hud__click">CLICK TO OPEN</span>
+          <span className="hud__tap">TAP TO OPEN</span>
+        </span>
         <u />
-        <span>▸</span>
+        {/* 矢印のボタン：枠の中を矢印が右へ抜けて、また左から入ってくる */}
+        <span className="hud__go" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M5 12h13M13 6l6 6-6 6" />
+          </svg>
+        </span>
       </span>
     </>
   );
@@ -108,7 +120,8 @@ function SkillPanel({ s, shown, panelRef, textRef }) {
           {...common}
           onClick={(e) => {
             e.preventDefault();
-            document.querySelector(s.href)?.scrollIntoView({ behavior: "smooth", block: "start" });
+            const el = document.querySelector(s.href);
+            if (el) scrollToY(el.getBoundingClientRect().top + window.scrollY, true);
           }}
         >
           {inner}
@@ -362,11 +375,16 @@ export default function ColonyIntro() {
           </span>
           <span className="blogIcon__label">BLOG</span>
         </Link>
-        <nav className="colony__skills" aria-label="スキル">
+        <nav className="colony__skills" aria-label="T.HASE の特徴">
           {SKILLS.map((s, i) => {
             const [x, y] = isSp ? s.sp : s.pc;
             return (
-              <div key={s.id} className="colony__slot" style={{ left: `${x}%`, top: `${y}%` }}>
+              <div
+                key={s.id}
+                className="colony__slot"
+                // 右側の窓は、画面の右端から 24px 以上離す（幅の狭い PC で右が切れないように）
+                style={{ left: isSp ? `${x}%` : `min(${x}%, calc(100% - var(--hud-w) - 24px))`, top: `${y}%` }}
+              >
                 <SkillPanel
                   s={s}
                   shown={shown[i]}

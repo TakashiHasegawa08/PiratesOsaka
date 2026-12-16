@@ -8,7 +8,7 @@ import React, { useEffect, useRef } from "react";
 const IMG_W = 1344; // 地面の絵の元の大きさ
 // 砂丘（手前）と岩山（奥）を別の速さでせり上げて、奥行きを出す
 //   start：最初に下げておく量（画面の高さに対する %）　speed：スクロールに対してせり上がる速さ
-//   どちらも下げた分だけ上がったら止まる。岩山の足元には左右反転した岩山がもう一列あるので、砂丘より先に上がっても切れ目は見えない
+//   どちらも下げた分だけ上がったら止まる。岩山の絵は下端まで地面が描いてあるので、砂丘より先に上がっても切れ目は見えない
 const DUNES_START = 55;
 const DUNES_SPEED = 0.5;
 const FAR_START = 14;
@@ -119,9 +119,9 @@ export default function DesertSky() {
         <div className="desert__far">
           <img className="desert__sun" src="/img/desert/sun.webp" alt="" />
           <div className="desert__floor" />
-          <img className="desert__mesas" src="/img/desert/mesas.webp" alt="" />
-          {/* 岩山を左右反転して、ひとつ手前の列として足元に足す（下の切れ目を隠す） */}
-          <img className="desert__mesas desert__mesas--near" src="/img/desert/mesas.webp" alt="" />
+          {/* 岩山：奥まで続く台地の絵（正方形の元絵から、稜線が月にかからない高さで横長に切り出したもの。
+              下の手前の岩場は切って、砂丘の裏に隠している） */}
+          <img className="desert__mesas" src="/img/desert/mesas4.webp" alt="" />
         </div>
         {/* 手前：砂丘 */}
         <img className="desert__dunes" src="/img/desert/dunes.webp" alt="" />

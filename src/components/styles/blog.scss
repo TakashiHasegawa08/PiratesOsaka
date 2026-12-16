@@ -108,12 +108,32 @@
             width: 29px;
         }
 
+        .sb-content {
+            --bubble-bg: rgba(110, 174, 230, 0.2);
+            margin-top: 5px;
+
+            &::before {
+                content: '';
+                display: block;
+                width: 14px;
+                height: 8px;
+                margin-left: 10px;
+                background: var(--bubble-bg);
+                clip-path: polygon(20% 0, 100% 100%, 0 100%);
+            }
+        }
+
         .sb-speech-bubble {
-            background: rgb(224, 247, 248);
-            padding: 3px 4px;
-            display: inline-block;
-            border-radius: 4px;
+            display: block;
+            width: fit-content;
+            max-width: 100%;
+            box-sizing: border-box;
+            background: var(--bubble-bg);
+            padding: 10px 16px;
+            border-radius: 14px;
             font-size: 14px;
+            line-height: 1.75;
+            overflow-wrap: anywhere;
             margin-bottom: 18px;
         }
 

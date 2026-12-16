@@ -131,9 +131,17 @@ $sp: 768px;
 // ---------------------------------------------------------
 #musicPage {
   .soundList .soundList-item {
+    // 曲名（クレジット）は1行に収める。長いものは三点リーダー（…）で省略
+    .soundList-text {
+      width: 100%;
+      min-width: 0;
+    }
     .soundList-title {
       color: $paper;
       font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   }
 
@@ -407,6 +415,80 @@ $sp: 768px;
     opacity: 0;
   }
 
+  &__count {
+    color: rgba(159, 216, 255, 0.7);
+  }
+
+  // 前後へ移動する矢印：枠の左右の外側に置く（スマホは枠の内側）
+  &__nav {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 64px;
+    padding: 0;
+    color: #9fd8ff;
+    background: rgba(8, 12, 26, 0.55);
+    border: 1px solid rgba(159, 216, 255, 0.35);
+    cursor: pointer;
+    transform: translateY(-50%);
+    transition:
+      color 0.2s,
+      border-color 0.2s,
+      background 0.2s,
+      transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+
+    &.is-prev {
+      left: -64px;
+    }
+    &.is-next {
+      right: -64px;
+    }
+    // くの字の矢印
+    span {
+      width: 12px;
+      height: 12px;
+      border: solid currentColor;
+      border-width: 2px 2px 0 0;
+      filter: drop-shadow(0 0 4px rgba(159, 216, 255, 0.7));
+    }
+    &.is-prev span {
+      margin-left: 5px;
+      transform: rotate(-135deg);
+    }
+    &.is-next span {
+      margin-right: 5px;
+      transform: rotate(45deg);
+    }
+    &:hover,
+    &:focus-visible {
+      color: #ff5aa8;
+      border-color: #ff5aa8;
+      background: rgba(8, 12, 26, 0.8);
+      outline: none;
+    }
+    &.is-prev:hover {
+      transform: translate(-3px, -50%);
+    }
+    &.is-next:hover {
+      transform: translate(3px, -50%);
+    }
+
+    // 画面が狭いと外側に置けないので、枠の内側に重ねる
+    @media (max-width: 1080px) {
+      width: 36px;
+      height: 52px;
+      &.is-prev {
+        left: 4px;
+      }
+      &.is-next {
+        right: 4px;
+      }
+    }
+  }
+
   &__caption {
     margin: 0;
     padding-left: 12px;
@@ -677,6 +759,10 @@ $sp: 768px;
   #blog h2 {
     color: $paper;
   }
+  // 本文の大見出しは白い面の上なので黒
+  #blog .bologContents h2 {
+    color: #111;
+  }
 
   .sidebar {
     // サイドバーの見出し（サイバー風）：英字の小ラベル + 日本語、左のピンクの帯と下の目盛り線
@@ -744,12 +830,34 @@ $sp: 768px;
       repeating-linear-gradient(90deg, rgba(159, 216, 255, 0.4) 0 1px, transparent 1px 10px) 0 calc(100% - 4px) / 100% 6px no-repeat;
   }
 
-  .bologContents {
-    color: $paper;
+  // 本文：読みやすいように白い紙の上に黒い文字で載せる（まわりは宇宙・黒背景のまま）
+  .layout .bologContents {
+    // 本文中の水色は、白地でも見える濃さにする
+    --cyan: #1f7fb8;
+    padding: clamp(28px, 4vw, 48px) clamp(20px, 4vw, 44px);
+    display: flow-root; // 回り込みの画像も白い面の中に収める
+    background: #fff;
+    color: #1c1c1e;
+    overflow-wrap: anywhere;
     line-height: 2;
     counter-reset: h2;
 
-    // 大見出し：暗い帯に、左のピンクの光る帯・番号・下の目盛り線（サイドバーの見出しとそろえる）
+    // スマホ：文字の幅が狭くならないよう、白い面を画面の左右いっぱいまで広げる
+    @media (max-width: $sp) {
+      margin-left: calc(-1 * clamp(20px, 4vw, 56px));
+      margin-right: calc(-1 * clamp(20px, 4vw, 56px));
+    }
+
+    // 先頭と末尾の余白は、白い面の内側の余白にまかせる
+    > :first-child {
+      margin-top: 0;
+    }
+    > :last-child {
+      margin-bottom: 0;
+    }
+
+
+    // 大見出し：淡い帯に、左のピンクの光る帯・番号・下の目盛り線（サイドバーの見出しとそろえる）
     h2 {
       position: relative;
       counter-increment: h2;
@@ -759,11 +867,11 @@ $sp: 768px;
       font-weight: 700;
       line-height: 1.55;
       letter-spacing: 0.04em;
-      color: #fff;
+      color: #111;
       background:
-        linear-gradient(rgba(159, 216, 255, 0.55), rgba(159, 216, 255, 0.55)) 0 100% / 100% 1px no-repeat,
-        repeating-linear-gradient(90deg, rgba(159, 216, 255, 0.45) 0 1px, transparent 1px 10px) 0 100% / 100% 6px no-repeat,
-        linear-gradient(90deg, rgba(255, 90, 168, 0.14), rgba(16, 26, 54, 0.55) 40%, rgba(16, 26, 54, 0));
+        linear-gradient(rgba(31, 127, 184, 0.55), rgba(31, 127, 184, 0.55)) 0 100% / 100% 1px no-repeat,
+        repeating-linear-gradient(90deg, rgba(31, 127, 184, 0.4) 0 1px, transparent 1px 10px) 0 100% / 100% 6px no-repeat,
+        linear-gradient(90deg, rgba(255, 90, 168, 0.14), rgba(159, 216, 255, 0.2) 40%, rgba(159, 216, 255, 0.06));
 
       // 左のピンクの帯
       &::before {
@@ -774,7 +882,6 @@ $sp: 768px;
         bottom: 14px;
         width: 3px;
         background: #ff5aa8;
-        box-shadow: 0 0 10px rgba(255, 90, 168, 0.7);
       }
       // 右上の番号（記事の中の何番目の見出しか）
       &::after {
@@ -787,7 +894,7 @@ $sp: 768px;
         font-weight: 700;
         font-variation-settings: "wdth" 62;
         letter-spacing: 0.12em;
-        color: rgba(159, 216, 255, 0.75);
+        color: var(--cyan);
       }
     }
 
@@ -799,8 +906,8 @@ $sp: 768px;
       font-size: clamp(16px, 1.9vw, 19px);
       font-weight: 700;
       line-height: 1.6;
-      color: #fff;
-      border-bottom: 1px dashed rgba(159, 216, 255, 0.4);
+      color: #111;
+      border-bottom: 1px dashed rgba(31, 127, 184, 0.45);
 
       &::before {
         content: "";
@@ -809,8 +916,7 @@ $sp: 768px;
         top: 0.55em;
         width: 9px;
         height: 9px;
-        background: #9fd8ff;
-        box-shadow: 0 0 8px rgba(159, 216, 255, 0.8);
+        background: var(--cyan);
         transform: rotate(45deg);
       }
     }
@@ -820,17 +926,17 @@ $sp: 768px;
       margin: 28px 0 10px;
       font-size: 16px;
       font-weight: 700;
-      color: #fff;
+      color: #111;
 
       &::before {
         content: "▸";
         margin-right: 8px;
-        color: #ff5aa8;
+        color: #e0307f;
       }
     }
 
     a {
-      color: $paper;
+      color: #0b62a0;
       text-underline-offset: 4px;
     }
 
@@ -902,7 +1008,8 @@ $dusk: rgba(26, 12, 34, 0.62);
     // PC：右上いっぱいに寄せる。見出しの右側（曲の一覧より上）の空いたところに収まる大きさ
     top: 70px;
     right: 1.5vw;
-    width: clamp(240px, 30vw, 560px);
+    // 横長で低い画面では、岩場の稜線にかからないよう高さに合わせて小さく
+    width: clamp(220px, min(30vw, 44vh), 560px);
     height: auto;
     will-change: transform;
     animation: desertFloat 14s ease-in-out infinite alternate;
@@ -919,7 +1026,10 @@ $dusk: rgba(26, 12, 34, 0.62);
   &__ground {
     position: absolute;
     left: 50%;
-    bottom: 0;
+    // 横長で低い画面では、地面の絵が画面より高くなって岩場が月を隠すので、下へずらす。
+    //   岩場の稜線（絵の上から約 4 割）が、画面の上から 42% より下に来るようにする
+    //   （絵の高さ ＝ 幅 × 756/1344。0.3375 ＝ 0.6 × 756/1344）
+    bottom: min(0px, calc(58vh - 0.3375 * max(100vw, 120vh)));
     width: max(100vw, 120vh);
     aspect-ratio: 1344 / 756;
     transform: translateX(-50%);
@@ -947,11 +1057,6 @@ $dusk: rgba(26, 12, 34, 0.62);
     top: 66%;
     height: 200%;
     background: linear-gradient(180deg, #4a3450 0, #3a2a44 30%, #2e2238 100%);
-  }
-  // 手前の岩山の列：左右反転して、奥の列の足元にかぶせる。手前なので少し濃く
-  .desert__mesas--near {
-    transform: translateY(24%) scaleX(-1);
-    filter: brightness(0.82) saturate(1.05);
   }
 
   // 太陽：岩山の谷間に沈みかけている位置（絵の座標で 700, 400 あたり）
@@ -1048,6 +1153,12 @@ $dusk: rgba(26, 12, 34, 0.62);
 
   // スマホ：ジャケット（左）と曲名・配信アイコン（右）の横並び。ジャケットがつぶれないよう幅を固定
   @media (max-width: 768px) {
+    .outer {
+      width: 100%;
+      max-width: 420px;
+      margin-inline: auto;
+    }
+
     .soundList .soundList-item {
       align-items: flex-start;
       gap: 14px;
@@ -1529,13 +1640,22 @@ $ttl-pink: #ff5aa8;
 // Music：右下の端で、ベースを弾く T.HASE（常に表示）。右下の TOP ボタン（下 20px・高さ 54px）の上に置く
 .musicBassist {
   position: fixed;
-  right: 0;
+  // PC：本文にかかりすぎないよう、箱ごと右端の外へ少しはみ出させて右に寄せる（絵の周りに余白があるので切れない）
+  right: -36px;
   bottom: 76px;
   z-index: 3;
   width: 315px; // 1.5 倍
   height: 480px;
+
   pointer-events: none;
   transform-origin: 50% 100%; // 足元を支点に（着地でつぶれる）
+
+  // 幅 1440px 以下の PC は、ひと回り小さく
+  @media (min-width: 769px) and (max-width: 1440px) {
+    right: -40px;
+    width: 268px;
+    height: 408px;
+  }
 
   canvas {
     display: block;
@@ -1545,9 +1665,70 @@ $ttl-pink: #ff5aa8;
   // スマホ：右端ぎりぎりまで寄せて、TOP ボタンの上に乗っているように
   //   （絵の周りに余白があるので、箱ごと右と下にはみ出させている）
   @media (max-width: 768px) {
-    right: -55px;
+    right: -36px; // 左右反転で体が右寄りになったので、少し内側に
     bottom: 16px;
     width: 168px;
     height: 255px;
   }
 }
+
+// ---------------------------------------------------------
+// Music モーダル：ジャケット＋バーのビジュアライザー
+//   --kick（0〜1）：低音の立ち上がり。--level（0〜1）：低音の量。どちらも jacketBars.js が書きこむ
+// ---------------------------------------------------------
+#musicPage .soundModal .visualizer-container {
+  display: grid;
+  place-items: center;
+  width: min(88vw, 900px);
+  height: auto;
+  padding-bottom: 28px; // 下のプレーヤーと重ならないように
+}
+// 旧サイトの「キャンバスを全面に重ねる」指定を外して、ジャケットの下に並べる
+#musicPage #audioVisualizer.jacketStage__bars {
+  position: static;
+  width: 100%;
+  height: clamp(80px, 14vh, 120px);
+}
+.jacketStage {
+  --kick: 0;
+  --level: 0;
+  --size: min(56vh, 78vw, 440px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: var(--size);
+
+  &__art {
+    position: relative;
+    width: var(--size);
+    aspect-ratio: 1; // ジャケット自体は動かさない（後ろの光だけ音に反応）
+
+    // 後ろの光：低音の量で強くなる
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -6%;
+      z-index: -1;
+      border-radius: 18px;
+      background: radial-gradient(closest-side, rgba(255, 90, 168, 0.9), rgba(159, 216, 255, 0.5) 60%, transparent);
+      filter: blur(28px);
+      opacity: calc(0.25 + var(--level) * 0.75);
+    }
+  }
+  &__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 6px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  }
+  // バー：ジャケットと同じ幅で、その下に
+  &__bars {
+    display: block;
+    width: 100%;
+    height: clamp(80px, 14vh, 120px);
+  }
+}
+

@@ -100,11 +100,12 @@ $s-jp: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     gap: 40px;
     align-items: center;
-    margin-bottom: 40px;
+    margin-bottom: 112px; // 下の「好きなものガチャ」との間
 
     @media (max-width: 768px) {
       grid-template-columns: 1fr;
-      gap: 28px;
+      gap: 60px;
+      margin-bottom: 84px;
     }
   }
 
@@ -162,6 +163,16 @@ $s-jp: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
       height: 100%;
       border: 0;
     }
+
+    // スマホ：再生前は枠を 4:3 にして、サムネイルを大きく見せる（再生中は 16:9）
+    @media (max-width: 768px) {
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+
+      &.is-playing {
+        aspect-ratio: 16 / 9;
+      }
+    }
     &--empty {
       display: grid;
       place-items: center;
@@ -190,7 +201,6 @@ $s-jp: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
   background: none;
   border: 0;
   border-radius: 50%;
-  cursor: pointer;
 
   // 外の景色（星・流れ星・通りすぎる惑星）
   &__view {
@@ -417,9 +427,13 @@ $s-jp: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
   // スイッチ：押すとランプが点く
   &__switches {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    grid-template-columns: repeat(4, 1fr);
     gap: 8px;
     margin-top: 14px;
+
+    @media (max-width: 480px) {
+      grid-template-columns: repeat(2, 1fr);
+    }
   }
 }
 
@@ -678,7 +692,7 @@ $s-jp: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
     strong {
       display: block;
       font-family: $s-jp;
-      font-size: clamp(40px, 7vw, 84px);
+      font-size: max(16px, calc(clamp(40px, 7vw, 84px) * var(--k, 1)));
       font-weight: 900;
       line-height: 1.05;
       color: #fff;
@@ -858,7 +872,7 @@ $s-jp: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
     strong {
       display: block;
       font-family: "Zen Kaku Gothic New", sans-serif;
-      font-size: clamp(56px, 11vw, 168px);
+      font-size: max(20px, calc(clamp(56px, 11vw, 168px) * var(--k, 1)));
       font-weight: 900;
       line-height: 1.02;
       letter-spacing: 0.02em;
@@ -896,7 +910,7 @@ $s-jp: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
 }
 
 // ---------------------------------------------------------
-// 略歴・ワタクシゴト・次の目的地
+// 略歴・ワタクシゴト・未来の目的地
 // ---------------------------------------------------------
 .ship {
   &__sub {
@@ -1333,16 +1347,178 @@ $s-jp: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
     linear-gradient(rgba(159, 216, 255, 0.35), rgba(159, 216, 255, 0.35)) 50% 100% / 100% 1px no-repeat,
     repeating-linear-gradient(90deg, rgba(159, 216, 255, 0.3) 0 1px, transparent 1px 10px) 50% 100% / 100% 5px no-repeat;
 
+  // PC・スマホとも中央に縦並び：機械 → 出てきた答え → まとめて見る
   .gacha {
     grid-template-columns: 1fr;
     justify-items: center;
-    gap: 20px;
+    gap: 14px;
     margin-bottom: 0;
   }
+  .gacha__machine {
+    order: 1;
+  }
   .gacha__result {
+    order: 2;
     justify-content: center;
-    min-height: 120px;
+    min-height: 0;
     text-align: center;
+  }
+  .gacha__all {
+    order: 3;
+  }
+  // 答えが長くても変なところで折れないように
+  .gacha__prize strong {
+    font-size: max(16px, calc(clamp(30px, 5vw, 64px) * var(--k, 1)));
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+}
+
+// ---------- 好きなもの：まとめて見る（全項目の窓。高さ固定で、中をスクロール） ----------
+.gachaAll {
+  max-width: 820px;
+  margin: 0 auto;
+  text-align: center;
+
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 18px;
+    font-family: $s-jp;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: $s-cyan;
+    border: 1px solid rgba(159, 216, 255, 0.5);
+    background: rgba(10, 14, 30, 0.7);
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+
+    &:hover,
+    &:focus-visible,
+    &.is-on {
+      color: #fff;
+      border-color: $s-pink;
+      background: rgba(255, 90, 168, 0.14);
+    }
+  }
+  &__led {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: $s-pink;
+    box-shadow: 0 0 8px $s-pink;
+    animation: shipLamp 1.6s ease-in-out infinite;
+  }
+  &__arrow {
+    font-size: 9px;
+    opacity: 0.8;
+  }
+
+  // 窓：高さは固定で、中だけスクロール
+  &__win {
+    margin-top: 14px;
+    text-align: left;
+    border: 1px solid rgba(159, 216, 255, 0.35);
+    background: rgba(6, 9, 22, 0.86);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+
+    &.is-open {
+      animation: gachaAllOpen 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+  }
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 10px 16px;
+    font-family: $s-mono;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    color: $s-cyan;
+    border-bottom: 1px solid rgba(159, 216, 255, 0.2);
+
+    i {
+      flex: 1;
+      height: 1px;
+      background: rgba(159, 216, 255, 0.35);
+    }
+  }
+  &__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+    height: 450px; // 高さ固定
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    // スクロールバー：細く、窓になじむ色で目立たないように
+    scrollbar-width: thin;
+    scrollbar-color: rgba(159, 216, 255, 0.28) transparent;
+
+    &::-webkit-scrollbar {
+      width: 4px;
+    }
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    &::-webkit-scrollbar-thumb {
+      background: rgba(159, 216, 255, 0.28);
+      border-radius: 2px;
+    }
+    &::-webkit-scrollbar-thumb:hover {
+      background: rgba(159, 216, 255, 0.5);
+    }
+    margin: 0;
+    padding: 6px 16px 12px;
+    list-style: none;
+
+    @media (max-width: 768px) {
+      grid-template-columns: 1fr;
+      height: 390px;
+    }
+
+    // 番号の右に、ピンクの見出し → 改行して答え
+    li {
+      display: grid;
+      grid-template-columns: 26px minmax(0, 1fr);
+      align-items: baseline;
+      column-gap: 10px;
+      row-gap: 3px;
+      padding: 9px 0;
+      border-bottom: 1px dashed rgba(159, 216, 255, 0.15);
+    }
+  }
+  &__no {
+    font-family: $s-mono;
+    font-size: 10px;
+    color: rgba(159, 216, 255, 0.6);
+  }
+  &__cap {
+    font-family: $s-jp;
+    font-size: 11px;
+    font-weight: 700;
+    color: $s-pink;
+  }
+  &__t {
+    grid-column: 2;
+    font-family: $s-jp;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+  }
+}
+
+@keyframes gachaAllOpen {
+  from {
+    opacity: 0;
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 0, 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
   }
 }
 // 小さなラベル（計器の表示のように）
@@ -1351,16 +1527,20 @@ $s-jp: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  margin: 0 0 18px;
+  margin: 0 0 20px;
   font-family: "Zen Kaku Gothic New", sans-serif;
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.14em;
   color: #9fd8ff;
 
+  @media (max-width: 767px) {
+    font-size: 14px;
+  }
+
   span {
     font-family: ui-monospace, Menlo, monospace;
-    font-size: 11px;
+    font-size: 14px;
     letter-spacing: 0.3em;
     color: #ff5aa8;
   }
@@ -1373,5 +1553,236 @@ $s-jp: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
   }
   &::after {
     transform: scaleX(-1);
+  }
+}
+
+// ---------- ガチャの吹き出し（まだ回していないとき）：レバー（ツマミ）を指して、回してもらうよう誘う ----------
+//   機械のツマミ（機械の左上から 横 83〜137px・縦 208〜262px）の右上に重ねて置き、しっぽの先でツマミを指す
+.ship__likes .gacha {
+  position: relative;
+}
+.ship__likes .gacha__bubble {
+  position: absolute;
+  z-index: 2;
+  // 機械は中央（幅 220px）にある。PC は機械の左端から 126px
+  left: calc(50% + 16px);
+  top: 146px;
+  display: inline-block;
+  padding: 12px 18px;
+  font-family: $s-jp;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: #fff;
+  background: #3a1a35;
+  border: 1.5px solid $s-pink;
+  border-radius: 14px;
+  box-shadow: 0 0 18px rgba(255, 90, 168, 0.35);
+  animation: gachaBubble 1.8s ease-in-out infinite;
+
+  // しっぽ：左下へ伸びて、ツマミを指す（外側のピンクの枠と、内側の塗り）
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    width: 0;
+    height: 0;
+    border-style: solid;
+  }
+  &::before {
+    left: 8px;
+    bottom: -14px;
+    border-width: 14px 16px 0 0;
+    border-color: $s-pink transparent transparent transparent;
+  }
+  &::after {
+    left: 10px;
+    bottom: -10px;
+    border-width: 10px 12px 0 0;
+    border-color: #3a1a35 transparent transparent transparent;
+  }
+
+  // スマホ：機械は中央（幅 220px）にある
+  @media (max-width: 768px) {
+    left: calc(47% + 26px);
+    top: 148px;
+    padding: 9px 14px;
+    font-size: 13px;
+  }
+}
+
+// 吹き出しがツマミの方へ、ちょんちょんと寄る
+@keyframes gachaBubble {
+  0%,
+  60%,
+  100% {
+    transform: translate(0, 0);
+  }
+  70% {
+    transform: translate(-4px, 3px);
+  }
+  80% {
+    transform: translate(0, 0);
+  }
+  90% {
+    transform: translate(-4px, 3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ship__likes .gacha__bubble {
+    animation: none;
+  }
+}
+
+// ---------- 略歴：1行ずつ順番に出る ----------
+.shipLog li {
+  opacity: 0;
+  transform: translateX(14px);
+  transition:
+    opacity 0.5s,
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+
+  // 線の上の点：ポンと出る
+  &::after {
+    transform: scale(0);
+    transition: transform 0.4s cubic-bezier(0.34, 1.8, 0.64, 1) 0.05s;
+  }
+  &.is-in {
+    opacity: 1;
+    transform: none;
+
+    &::after {
+      transform: scale(1);
+    }
+  }
+  // 年号：出た瞬間に一度光る
+  &.is-in.has-year .shipLog__y {
+    animation: logYear 0.7s ease-out both;
+  }
+}
+@keyframes logYear {
+  0% {
+    color: #ff5aa8;
+    text-shadow: 0 0 14px rgba(255, 90, 168, 0.9);
+  }
+  100% {
+    color: #fff;
+    text-shadow: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shipLog li,
+  .shipLog li::after {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+// 計器パネルの読みがな（T.HASE → ティーハセ）
+.console__value rt {
+  font-size: 0.42em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: rgba(109, 255, 176, 0.85);
+  text-shadow: none;
+}
+
+// 丸窓：写真（イラスト）を入れる版
+.porthole__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+// 小さい丸窓（略歴の横）
+.porthole--small {
+  width: min(100%, 240px);
+
+  .porthole__label {
+    bottom: -26px;
+    font-size: 9px;
+  }
+  .porthole__rim b::before {
+    width: 6px;
+    height: 6px;
+    margin-left: -3px;
+  }
+  @media (max-width: 768px) {
+    width: min(64%, 200px);
+  }
+}
+
+// 略歴：PC は右に小さな丸窓、スマホは下に
+.history {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 48px;
+  align-items: start;
+
+  &__window {
+    position: sticky;
+    top: 120px;
+    padding-bottom: 30px;
+  }
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+    gap: 28px;
+
+    &__window {
+      position: static;
+    }
+  }
+}
+
+// YouTube の再生前の表示（サムネイル＋再生ボタン）
+.ship__videoPoster {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: #05070f;
+  border: 0;
+  cursor: pointer;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover; // 枠に合わせてトリミング
+  }
+  &:focus-visible {
+    outline: 2px solid #ff5aa8;
+    outline-offset: 2px;
+  }
+}
+.ship__videoPlay {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  background: rgba(255, 90, 168, 0.92);
+  box-shadow: 0 0 0 6px rgba(255, 90, 168, 0.25), 0 10px 30px rgba(0, 0, 0, 0.45);
+  transition: transform 0.3s;
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: 26px;
+    top: 20px;
+    border-style: solid;
+    border-width: 12px 0 12px 19px;
+    border-color: transparent transparent transparent #fff;
+  }
+  .ship__videoPoster:hover & {
+    transform: scale(1.08);
   }
 }

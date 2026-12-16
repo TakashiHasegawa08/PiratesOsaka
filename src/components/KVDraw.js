@@ -7,6 +7,9 @@ import * as THREE from "three";
 //   2) ピンクのペン先が輪郭をトレースして黒い線を描く
 //   3) 塗りが入り、ガイドが消える
 //   スクロール：ロゴが縮小し、ガイドが再び浮かび上がる
+//
+//   avoidSelector（PC のみ）：その要素（例：Be Unique. のコピー）と重ならないよう、
+//   画面上端の safeTop からその要素の上端までの帯にロゴを収める（大きさと位置を自動で決める）
 // =====================================================================
 
 const LOGO_URL = "/img/PO_rogo_251216.svg";
@@ -14,6 +17,7 @@ const LOGO_URL = "/img/PO_rogo_251216.svg";
 const LOGO_W_PC = 0.34;
 const LOGO_W_SP = 0.49; // 0.43 × 1.15
 const LOGO_H_MAX = 0.4; // 縦長でない画面ではロゴの高さを画面の40%までに
+const LOGO_PC_K = 0.7; // PC だけ、上の大きさからさらに縮める（SP はそのまま）
 // スクロールしきったときの大きさ（最大に対する割合）
 const LOGO_MIN_SCALE = 0.35;
 const INK = 0x231815;
@@ -134,7 +138,9 @@ function sampleOutline(hiddenSvg, d, step) {
     });
 }
 
-export default function KVDraw() {
+const AVOID_GAP = 36; // よける要素との間のすきま（px）
+
+export default function KVDraw({ avoidSelector = null, safeTop = 90 }) {
   const wrapRef = useRef(null);
 
   useEffect(() => {
@@ -193,10 +199,22 @@ export default function KVDraw() {
       camera.updateProjectionMatrix();
 
       const isSp = W <= 768;
-      const S = Math.min(
+      let S = Math.min(
         (W * (isSp ? LOGO_W_SP : LOGO_W_PC)) / logo.w,
         (H * LOGO_H_MAX) / logo.h,
-      );
+      ) * (isSp ? 1 : LOGO_PC_K);
+      // PC：よける要素の上の帯に収める
+      root.position.y = 0;
+      const avoid = !isSp && avoidSelector ? document.querySelector(avoidSelector) : null;
+      if (avoid) {
+        const bottom = avoid.getBoundingClientRect().top - r.top - AVOID_GAP;
+        const band = bottom - safeTop;
+        if (band > 60) {
+          S = Math.min(S, band / logo.h);
+          const centerY = Math.min(H / 2, safeTop + band / 2); // 帯の中央（真ん中より下にはしない）
+          root.position.y = H / 2 - centerY;
+        }
+      }
       const toW = (x, y) => [(x - logo.w / 2) * S, -(y - logo.h / 2) * S];
       const mapPts = (pts) => {
         const out = [];
@@ -323,6 +341,8 @@ export default function KVDraw() {
         texture.minFilter = THREE.LinearFilter;
         build();
         raf = requestAnimationFrame(frame);
+        // 文字（Be Unique. など）のフォントが読み終わると高さが変わるので、測り直す
+        if (avoidSelector && document.fonts) document.fonts.ready.then(() => !disposed && build());
       })
       .catch(() => {});
 
@@ -331,7 +351,8 @@ export default function KVDraw() {
       clearTimeout(rt);
       rt = setTimeout(() => {
         const r = wrap.getBoundingClientRect();
-        if (Math.abs(r.width - W) > 2 || Math.abs(r.height - H) > 2) build();
+        // よける要素があるときは、高さが少し変わっただけでも測り直す
+        if (avoidSelector || Math.abs(r.width - W) > 2 || Math.abs(r.height - H) > 2) build();
       }, 150);
     };
     window.addEventListener("resize", onResize);
@@ -347,6 +368,7 @@ export default function KVDraw() {
       renderer.domElement.remove();
       hidden.remove();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return <div ref={wrapRef} className="kvDraw" aria-hidden="true" />;

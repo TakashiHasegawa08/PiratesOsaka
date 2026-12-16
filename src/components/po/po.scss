@@ -9,6 +9,7 @@
 
 $paper: #f4efe7;
 $paper-2: #ebe4d8;
+$paper-light: #faf7f2; // ページ地より少し薄いベージュ（.scope など）
 $ink: #231815;
 $pink: #e85298;
 $guide: #b9b0ab;
@@ -31,6 +32,10 @@ html.lenis body {
 }
 .lenis.lenis-stopped {
   overflow: hidden;
+}
+
+html.po-page {
+  scrollbar-gutter: stable;
 }
 
 body.po-page {
@@ -97,7 +102,7 @@ body.po-page {
   &::before {
     content: "";
     position: absolute;
-    inset: 0;
+    inset: 0 12px;
     background: $guide;
     transform: scaleX(0);
     transform-origin: 0 50%;
@@ -164,6 +169,31 @@ body.po-page {
     transform 0.6s $ease,
     background 0.4s,
     padding 0.4s;
+
+  // ファーストビューでは隠しておき、しばらくしたら（スクロールし始めたら）ふわっと出す
+  > .poHeader__logo,
+  > .poBurger {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition:
+      opacity 0.8s,
+      transform 0.9s $ease,
+      visibility 0s 0.8s;
+  }
+  &.is-shown > .poHeader__logo,
+  &.is-shown > .poBurger {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity 0.8s,
+      transform 0.9s $ease,
+      visibility 0s;
+  }
+  &.is-shown > .poBurger {
+    transition-delay: 0.12s;
+  }
 
   &.is-solid {
     padding-top: 12px;
@@ -297,8 +327,8 @@ body.po-page {
   z-index: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding: 90px $pad 40px;
+  justify-content: flex-start; // 項目は真ん中でなく、上から積む
+  padding: 76px $pad 40px;
   color: $paper;
   background: $ink;
   clip-path: inset(0 0 100% 0);
@@ -328,7 +358,8 @@ body.po-page {
     gap: 16px;
     padding: 6px 0 2px;
     font-family: $en;
-    font-size: clamp(48px, 8.6vw, 120px);
+    // 中身が高さ 700px の画面に収まるよう、画面の高さでも上限をかける
+    font-size: clamp(36px, min(8vw, 7vh), 72px);
     font-weight: 800;
     font-variation-settings: "wdth" 62;
     line-height: 0.95;
@@ -365,12 +396,12 @@ body.po-page {
   @media (min-width: 769px) {
     left: auto;
     width: min(520px, 92vw);
-    padding: 96px 48px 40px;
+    padding: 84px 48px 40px;
     clip-path: inset(0 0 0 100%);
     box-shadow: -30px 0 80px rgba(35, 24, 21, 0.25);
 
     li a {
-      font-size: clamp(44px, 4.6vw, 68px);
+      font-size: clamp(36px, min(3.8vw, 6.4vh), 56px);
     }
   }
 
@@ -383,10 +414,17 @@ body.po-page {
     color: rgba(244, 239, 231, 0.6);
 
     a {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       text-decoration: none;
       color: $paper;
       border-bottom: 1px solid $pink;
     }
+  }
+  &__thaseLogo {
+    width: 80px;
+    height: auto;
   }
 }
 
@@ -415,56 +453,6 @@ body.po-page {
     }
   }
 
-  &__copy {
-    position: absolute;
-    left: $pad;
-    bottom: clamp(28px, 7vh, 72px);
-  }
-  &__title {
-    margin: 0;
-    font-family: $en;
-    font-size: clamp(52px, 10vw, 176px);
-    font-weight: 800;
-    font-variation-settings: "wdth" 62;
-    line-height: 0.86;
-    letter-spacing: -0.005em;
-
-    // ロゴが描き終わるころにせり上がる
-    .split__ch {
-      transform: translateY(105%);
-      animation: poRise 1.2s $ease both;
-      animation-delay: calc(3.3s + var(--d));
-    }
-  }
-  // Be Unique. だけは書体を変える：横に広い極太。Be だけピンク、ほかは墨
-  &__title .split--unique {
-    font-family: $en;
-    font-variation-settings: "wdth" 125;
-    font-weight: 900;
-    letter-spacing: -0.03em;
-
-    .is-accent {
-      color: $pink;
-    }
-  }
-  &__sub {
-    margin: 18px 0 0 0.3em;
-    font-size: clamp(15px, 1.6vw, 22px);
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    opacity: 0;
-    animation: poFade 1s 4.1s both;
-  }
-  // Be Unique. の下のリード文
-  &__lead {
-    max-width: 34em;
-    margin: 14px 0 0 0.3em;
-    font-size: clamp(12px, 1vw, 14px);
-    line-height: 2;
-    color: $mute;
-    opacity: 0;
-    animation: poFade 1s 4.4s both;
-  }
   &__scroll {
     position: absolute;
     right: $pad;
@@ -504,22 +492,6 @@ body.po-page {
 
   @media (max-width: 768px) {
     height: 170vh;
-    &__sub {
-      font-size: 14px;
-      letter-spacing: 0.05em;
-    }
-    &__lead {
-      margin-left: 0;
-      padding-right: 28px; // 縦書きの SCROLL と重ならないように
-      font-size: 11px;
-      line-height: 1.85;
-      line-break: strict;
-      text-wrap: pretty;
-    }
-    &__copy {
-      bottom: 64px;
-      right: $pad;
-    }
     &__scroll {
       top: auto;
       bottom: 20px;
@@ -527,6 +499,26 @@ body.po-page {
   }
 }
 
+@keyframes uniqDrop {
+  0% {
+    transform: translateY(-2.2em);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  45% {
+    transform: translateY(0) scale(1.35, 0.6);
+    animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1);
+  }
+  68% {
+    transform: translateY(-0.35em) scale(0.9, 1.12);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  85% {
+    transform: translateY(0) scale(1.12, 0.88);
+  }
+  100% {
+    transform: none;
+  }
+}
 @keyframes poRise {
   from {
     transform: translateY(105%);
@@ -568,6 +560,106 @@ body.po-page {
   @media (max-width: 768px) {
     margin-top: -70vh;
     border-radius: 16px 16px 0 0;
+    box-shadow: 0 -8px 20px rgba(35, 24, 21, 0.06);
+  }
+}
+
+// ---------------------------------------------------------
+// Be Unique.（本文の最初。KV はロゴだけにした）
+// ---------------------------------------------------------
+.poIntro {
+  position: relative;
+  padding: clamp(72px, 9vw, 140px) $side clamp(24px, 3vw, 48px);
+
+  &__title {
+    margin: 0;
+    font-family: $en;
+    font-size: clamp(52px, 9vw, 154px);
+    line-height: 0.86;
+  }
+  // Be Unique. の書体：横に広い極太。Be だけピンク、ほかは墨
+  .uniq {
+    display: inline-block;
+    white-space: nowrap;
+    font-variation-settings: "wdth" 125;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+  }
+  .uniq__ch {
+    display: inline-block;
+    opacity: 0;
+    filter: blur(8px);
+    transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--r, 0deg)) scale(var(--s, 1));
+    transition:
+      transform 1.15s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0s),
+      opacity 0.45s var(--d, 0s),
+      filter 0.7s var(--d, 0s);
+
+    &.is-accent {
+      color: $pink;
+    }
+    // ピリオド：上から落ちてきて、着地でつぶれて弾む
+    &.is-dot {
+      filter: none;
+      transform: translateY(-2.2em);
+      transform-origin: 50% 100%;
+      transition: opacity 0.2s var(--d, 0s);
+    }
+  }
+  &.is-in .uniq__ch {
+    opacity: 1;
+    filter: none;
+    transform: none;
+
+    &.is-dot {
+      animation: uniqDrop 0.9s var(--d, 0s) both;
+    }
+  }
+  &__sub,
+  &__lead {
+    opacity: 0;
+    transform: translateY(10px);
+    transition:
+      opacity 0.9s,
+      transform 1.1s $ease;
+  }
+  &__sub {
+    margin: 22px 0 0 0.3em;
+    font-size: clamp(16px, 1.8vw, 24px);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    transition-delay: 0.5s;
+  }
+  &__lead {
+    max-width: 36em;
+    margin: 16px 0 0 0.3em;
+    font-size: clamp(13px, 1.05vw, 15px);
+    line-height: 2;
+    color: $mute;
+    transition-delay: 0.7s;
+  }
+  &.is-in &__sub,
+  &.is-in &__lead {
+    opacity: 1;
+    transform: none;
+  }
+
+  @media (max-width: 768px) {
+    &__title {
+      font-size: clamp(48px, 9vw, 150px);
+    }
+    &__sub {
+      margin-left: 0;
+      font-size: 15px;
+      letter-spacing: 0.05em;
+    }
+    &__lead {
+      margin-left: 0;
+      font-size: 12px;
+      line-height: 1.9;
+      line-break: strict;
+      text-wrap: pretty;
+    }
   }
 }
 
@@ -616,13 +708,53 @@ body.po-page {
     gap: 6px 18px;
   }
   &__en {
+    position: relative;
     margin: 0;
+    padding-bottom: 0.12em; // 下のピンクの線のぶん
     font-family: $en;
-    font-size: clamp(64px, 12vw, 200px);
+    font-size: clamp(56px, 9vw, 165px);
     font-weight: 800;
     font-variation-settings: "wdth" 62;
     line-height: 0.88;
     letter-spacing: -0.005em;
+
+    // 差し色のピンク：ロゴのペン先が、見出しの下に線を引いていく
+    //   ::after … 線（左から伸びる）　::before … ペン先の丸（線の先端と一緒に進み、最後に止まる）
+    &::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: clamp(1px, 0.125vw, 2px);
+      background: $pink;
+      transform: scaleX(0);
+      transform-origin: 0 50%;
+      transition: transform 1.1s cubic-bezier(0.65, 0, 0.35, 1) 0.55s;
+    }
+    &::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: clamp(4px, 0.4vw, 7px);
+      aspect-ratio: 1;
+      margin: 0 0 calc(clamp(1px, 0.125vw, 2px) / 2) calc(clamp(4px, 0.4vw, 7px) / -2);
+      border-radius: 50%;
+      background: $pink;
+      opacity: 0;
+      transform: translateY(50%);
+      transition:
+        left 1.1s cubic-bezier(0.65, 0, 0.35, 1) 0.55s,
+        opacity 0.2s 0.55s;
+    }
+  }
+  &.is-in &__en::after {
+    transform: scaleX(1);
+  }
+  &.is-in &__en::before {
+    left: 100%;
+    opacity: 1;
   }
   &__cat {
     margin: 0;
@@ -635,7 +767,7 @@ body.po-page {
   }
   &__copy {
     margin: clamp(14px, 1.6vw, 22px) 0 0;
-    font-size: clamp(19px, 2.2vw, 30px);
+    font-size: clamp(14px, 1.4vw, 20px);
     font-weight: 700;
     line-height: 1.5;
     letter-spacing: 0.04em;
@@ -793,7 +925,7 @@ body.po-page {
 .visual__icon {
   width: 46%;
   border-radius: 22%;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14);
 }
 .visual__blank {
   position: relative;
@@ -830,18 +962,48 @@ body.po-page {
 // ADVERTISE：掲載できない事例のかわりに、対応できること
 .scope {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px 40px;
   align-items: center;
   margin-top: clamp(28px, 3vw, 44px);
   padding: 22px 24px;
+  background: $paper-light;
   border: 1px solid rgba(35, 24, 21, 0.14);
   border-radius: 4px;
 
-  &__lead {
+  &__title {
     margin: 0;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 700;
+  }
+  &__groups {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 32px;
+
+    @media (max-width: 768px) {
+      grid-template-columns: 1fr;
+    }
+  }
+  &__group {
+    font-size: 13px;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+
+    h4 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    p {
+      margin: 0;
+    }
+  }
+  &__note {
+    max-width: 58em;
+    margin: 20px 0 4px; // 上の対応領域との間を少し空ける
+    font-size: 13px;
+    line-height: 1.9;
   }
   &__areas {
     grid-column: 1;
@@ -860,8 +1022,8 @@ body.po-page {
     }
   }
   &__link {
-    grid-column: 2;
-    grid-row: 1 / 3;
+    grid-column: 1;
+    justify-self: start;
     font-size: 14px;
     font-weight: 700;
     text-decoration: none;
@@ -878,14 +1040,6 @@ body.po-page {
     }
   }
 
-  @media (max-width: 768px) {
-    grid-template-columns: 1fr;
-    &__link {
-      grid-column: 1;
-      grid-row: auto;
-      justify-self: start;
-    }
-  }
 }
 
 // ---------------------------------------------------------
@@ -943,7 +1097,7 @@ body.po-page {
 
   &__title {
     margin: 0;
-    font-size: clamp(24px, 2.8vw, 40px);
+    font-size: clamp(24px, 6.8vw, 50px);
     font-weight: 900;
     line-height: 1.4;
     letter-spacing: 0.02em;
@@ -978,6 +1132,7 @@ body.po-page {
 
   @media (max-width: 760px) {
     grid-template-columns: 1fr;
+    gap: 50px;
   }
 }
 .member {
@@ -1037,6 +1192,35 @@ body.po-page {
     font-size: 14px;
     line-height: 1.9;
   }
+  &__social {
+    display: flex;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+
+    a {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      color: $ink;
+      border: 1px solid rgba(35, 24, 21, 0.25);
+      border-radius: 50%;
+
+      &:hover,
+      &:focus-visible {
+        color: $pink;
+        border-color: $pink;
+      }
+    }
+
+    svg {
+      display: block;
+      width: 19px;
+      height: 19px;
+    }
+  }
   &__links {
     display: flex;
     flex-wrap: wrap;
@@ -1060,13 +1244,9 @@ body.po-page {
 .po .poContact {
   &__grid {
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 32px 64px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
     align-items: start;
-
-    @media (max-width: 900px) {
-      grid-template-columns: 1fr;
-    }
   }
 
   .contact-form {
@@ -1289,6 +1469,17 @@ body.po-page {
     font-weight: 800;
     font-variation-settings: "wdth" 62;
     letter-spacing: 0.06em;
+    color: $paper;
+    background: $ink;
+    box-shadow: 0 0 0 1px rgba(244, 239, 231, 0.25);
+
+    @media (max-width: 768px) {
+      padding: 0;
+
+      span {
+        display: none;
+      }
+    }
 
     svg {
       width: 20px;
@@ -1298,10 +1489,6 @@ body.po-page {
       stroke-width: 1.6;
       stroke-linejoin: round;
     }
-    color: $paper;
-    background: $ink;
-    box-shadow: 0 0 0 1px rgba(244, 239, 231, 0.25);
-
     &:hover,
     &:focus-visible {
       background: $pink;
@@ -1335,6 +1522,10 @@ body.po-page {
   border-radius: 8px;
   box-shadow: 0 40px 100px rgba(35, 24, 21, 0.3);
 
+  @media (max-width: 640px) {
+    overflow: hidden;
+  }
+
   &::backdrop {
     background: rgba(35, 24, 21, 0.55);
     backdrop-filter: blur(4px);
@@ -1356,6 +1547,11 @@ body.po-page {
 
     @media (max-width: 640px) {
       grid-template-columns: 1fr;
+      box-sizing: border-box;
+      max-height: calc(100vh - 32px);
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
     }
   }
   &__close {
@@ -1363,17 +1559,20 @@ body.po-page {
     z-index: 1;
     top: 14px;
     right: 14px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 14px;
+    // 正円の閉じるボタン
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
     font: inherit;
-    font-size: 12px;
-    font-weight: 700;
+    font-size: 20px;
+    font-weight: 400;
+    line-height: 1;
     color: $ink;
     background: $paper;
     border: 1px solid rgba(35, 24, 21, 0.25);
-    border-radius: 99px;
+    border-radius: 50%;
     cursor: pointer;
 
     &:hover,
@@ -1390,6 +1589,16 @@ body.po-page {
 
     @media (max-width: 640px) {
       margin-top: 40px;
+    }
+  }
+  &__visualLink {
+    display: block;
+    width: 100%;
+    height: 100%;
+
+    &:focus-visible {
+      outline: 2px solid $pink;
+      outline-offset: -4px;
     }
   }
   &__body {
@@ -1412,6 +1621,22 @@ body.po-page {
     font-size: clamp(24px, 2.8vw, 36px);
     font-weight: 900;
     line-height: 1.3;
+  }
+  &__spec {
+    margin-top: 24px;
+    font-size: 13px;
+    line-height: 1.9;
+
+    h4 {
+      margin: 0 0 8px;
+      font-size: 14px;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 1.4em;
+      list-style: disc;
+    }
   }
   &__text {
     margin: 16px 0 0;
@@ -1612,8 +1837,185 @@ body.po-page {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .poIntro .uniq__ch {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    transition: none;
+    animation: none !important;
+  }
+  .poIntro__sub,
+  .poIntro__lead {
+    transition: none;
+  }
+  .poSec__en::after,
+  .poSec__en::before {
+    transition: none;
+  }
   .clickHint__hand,
   .clickHint__ripple {
     animation: none;
+  }
+}
+
+// ---------------------------------------------------------
+// 下層ページ（/app など）：トップと同じデザインの枠
+// ---------------------------------------------------------
+.poSub {
+  background: $paper;
+
+  // ヘッダー：ロゴと戻り先だけ（メニューは出さない）
+  &__header {
+    justify-content: space-between;
+  }
+  &__back {
+    font-family: $en;
+    font-size: 13px;
+    font-weight: 800;
+    font-variation-settings: "wdth" 80;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: $ink;
+    text-decoration: none;
+    transition: color 0.2s;
+
+    &:hover,
+    &:focus-visible {
+      color: $pink;
+    }
+  }
+
+  &__main {
+    position: relative;
+    padding-top: 64px; // 固定ヘッダーの分
+    min-height: 70vh;
+  }
+  &__body {
+    margin-top: clamp(28px, 3.4vw, 48px);
+  }
+  // 下層の見出しは、トップより一回り小さく
+  .poSub__sec .poSec__en {
+    font-size: clamp(48px, 7vw, 120px);
+  }
+}
+
+// /app：アプリのカード（トップの APP と同じ見た目）
+.appCards {
+  margin-top: 0;
+
+  // PC はトップ（6列）より大きく4列に。文字が切れないように
+  @media (min-width: 1101px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .card__title {
+    margin-top: 8px;
+  }
+  &__policy {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 700;
+    color: $mute;
+    transition: color 0.2s;
+  }
+  .card__btn:hover &__policy,
+  .card__btn:focus-visible &__policy {
+    color: $pink;
+  }
+  &__store {
+    display: inline-block;
+    margin-top: 6px;
+    font-family: $en;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: $ink;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(35, 24, 21, 0.3);
+    transition: color 0.2s, border-color 0.2s;
+
+    &:hover,
+    &:focus-visible {
+      color: $pink;
+      border-color: $pink;
+    }
+  }
+  &__note {
+    margin: clamp(36px, 4vw, 56px) 0 0;
+    padding-top: 18px;
+    font-size: 13px;
+    color: $mute;
+    border-top: 1px solid rgba(35, 24, 21, 0.15);
+
+    a {
+      color: $ink;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+
+      &:hover {
+        color: $pink;
+      }
+    }
+  }
+}
+
+// プライバシーポリシー（/app/○○）の本文：読みやすい幅に。見出しの左にピンクの短い線
+.poPrivacy .privacyArticle {
+  max-width: 760px;
+  font-size: 15px;
+  line-height: 2;
+  color: $ink;
+
+  h2 {
+    margin: 0 0 12px;
+    font-size: clamp(20px, 2.4vw, 26px);
+    font-weight: 700;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+  }
+  h3 {
+    position: relative;
+    margin: 36px 0 8px;
+    padding-left: 18px;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.6;
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.8em;
+      width: 10px;
+      height: 3px;
+      background: $pink;
+    }
+  }
+  p {
+    margin: 0 0 10px;
+  }
+  ul,
+  ol {
+    margin: 0 0 10px;
+    padding-left: 1.4em;
+  }
+  a {
+    color: $ink;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    &:hover {
+      color: $pink;
+    }
+  }
+
+  @media (max-width: 768px) {
+    font-size: 14px;
+    line-height: 1.9;
+
+    h3 {
+      font-size: 16px;
+    }
   }
 }

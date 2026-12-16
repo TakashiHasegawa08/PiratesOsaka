@@ -1,6 +1,6 @@
 // =========================================================
 // 株式会社PO トップページ（1ページ構成）
-//   ヘッダー → KV（既存の描線ロゴ＋Be Unique.）→ ADVERTISE / APP / PROJECT / EVENT
+//   ヘッダー → KV（既存の描線ロゴだけ）→ Be Unique. → ADVERTISE / APP / PROJECT / EVENT
 //   → 制作方針（AI）→ CONTACT → フッター（会社情報）
 //   右下：［お問い合わせ ↗］［↑］
 //   各カードを押すと、同じページの上でモーダル（<dialog>）が開く
@@ -19,7 +19,28 @@ import ContactForm from "../ContactForm";
 import { SECTIONS, NAV, AI_POLICY, COMPANY, MEMBERS } from "../../data/poItems";
 import "./po.scss";
 
-const THASE_URL = "https://t-hase.p-o.ltd";
+// メニューとモーダルで共用し、両方が閉じてからスクロールを戻す。
+let pageLockCount = 0;
+let savedPageOverflow;
+function lockPageScroll() {
+  const root = document.documentElement;
+  const body = document.body;
+  if (pageLockCount === 0) {
+    savedPageOverflow = { root: root.style.overflow, body: body.style.overflow };
+    root.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    window.__poLenis?.stop();
+  }
+  pageLockCount += 1;
+  return () => {
+    pageLockCount -= 1;
+    if (pageLockCount === 0) {
+      root.style.overflow = savedPageOverflow.root;
+      body.style.overflow = savedPageOverflow.body;
+      window.__poLenis?.start();
+    }
+  };
+}
 
 // 画面に入ったら一度だけ is-in を付ける
 function useInView(options = { threshold: 0.2 }) {
@@ -46,7 +67,7 @@ function useInView(options = { threshold: 0.2 }) {
 
 // 文字を1文字ずつ span に分ける（せり上がりの時間差用）
 //   accent：先頭から何文字をピンクにするか
-const SplitChars = ({ text, className = "", accent = 0 }) => (
+export const SplitChars = ({ text, className = "", accent = 0 }) => (
   <span className={`split ${className}`} aria-label={text}>
     {Array.from(text).map((c, i) => (
       <span className="split__mask" key={i} aria-hidden="true">
@@ -59,9 +80,28 @@ const SplitChars = ({ text, className = "", accent = 0 }) => (
 );
 
 // ---- ヘッダー：ロゴとハンバーガーは常に表示。メニューは画面いっぱいに開く ----
+// ファーストビューは KV のロゴだけ。ヘッダーのロゴとメニューボタンは、
+//   KV のロゴが描き終わるころ（HEADER_DELAY）か、スクロールし始めたときに、ふわっと出す
+const HEADER_DELAY = 4200;
+
 function Header() {
   const [open, setOpen] = useState(false);
   const [solid, setSolid] = useState(false);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || window.scrollY > 40) {
+      setShown(true);
+      return undefined;
+    }
+    const t = setTimeout(() => setShown(true), HEADER_DELAY);
+    const onScroll = () => window.scrollY > 40 && setShown(true);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
   useEffect(() => {
     const onScroll = () => setSolid(window.scrollY > window.innerHeight * 0.9);
     onScroll();
@@ -71,18 +111,16 @@ function Header() {
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => e.key === "Escape" && setOpen(false);
-    document.body.style.overflow = "hidden";
-    window.__poLenis?.stop();
+    const unlock = lockPageScroll();
     window.addEventListener("keydown", onKey);
     return () => {
-      window.__poLenis?.start();
-      document.body.style.overflow = "";
+      unlock();
       window.removeEventListener("keydown", onKey);
     };
   }, [open]);
 
   return (
-    <header className={`poHeader${solid ? " is-solid" : ""}${open ? " is-open" : ""}`} id="top">
+    <header className={`poHeader${solid ? " is-solid" : ""}${open ? " is-open" : ""}${shown ? " is-shown" : ""}`}>
       <a href="#top" className="poHeader__logo" aria-label="株式会社PO トップへ" onClick={() => setOpen(false)}>
         <img src="/img/PO_rogo_251216.svg" alt="" />
       </a>
@@ -114,7 +152,7 @@ function Header() {
         <p className="poMenu__foot">
           <span>株式会社PO</span>
           <a href="https://t-hase.p-o.ltd/" target="_blank" rel="noopener noreferrer" tabIndex={open ? 0 : -1}>
-            T.HASE <span aria-hidden="true">↗</span>
+            <img className="poMenu__thaseLogo" src="/img/music_img/THASE_rogo_whi.svg" alt="T.HASE" /> <span aria-hidden="true">↗</span>
           </a>
         </p>
       </nav>
@@ -122,31 +160,75 @@ function Header() {
   );
 }
 
-// ---- KV：既存の描線ロゴ（KVDraw）＋コンセプト ----
+// ---- KV：既存の描線ロゴ（KVDraw）だけ。Be Unique. は本文の最初へ ----
 function Kv() {
   return (
-    <section className="poKv" aria-label="Be Unique.">
+    <section className="poKv" aria-label="株式会社PO">
       <div className="poKv__sticky">
         <div className="poKv__canvas">
           <KVDraw />
-        </div>
-        <div className="poKv__copy">
-          <h1 className="poKv__title">
-            <SplitChars text="Be Unique." className="split--unique" accent={2} />
-          </h1>
-          <p className="poKv__sub">ちょっと変わった、面白いものをつくる。</p>
-          {/* リード文：旧サイトの紹介文がベース */}
-          <p className="poKv__lead">
-            株式会社POは、広告・アプリ・プロジェクト・イベントを手がけるクリエイティブエージェンシーです。
-            「かっこいい」や「使いやすい」にくわえて、見る人の記憶に残る、ちょっと変わった、面白いものを。
-            遊び心とアイデアを大切に、面白そうな方向が見えたら、すぐに試します。
-          </p>
         </div>
         <span className="poKv__scroll" aria-hidden="true">
           <i />
           Scroll
         </span>
       </div>
+    </section>
+  );
+}
+
+// ---- Be Unique. の文字：1文字ずつ「違う」動き ----
+//   文字ごとにバラバラの方向・角度・大きさから飛んできて、ぼかしの中からバネのように定位置へ収まる
+//   最後のピリオドだけは、上から落ちてきてポンと弾む（ロゴのピンクのドットのように）
+//   乱数は固定のシードなので、毎回同じばらけ方になる
+const UNIQUE_SEED = [0.62, 0.15, 0.88, 0.37, 0.71, 0.05, 0.49, 0.93, 0.26, 0.58, 0.81, 0.33];
+function UniqueChars({ text, accent = 0 }) {
+  const chars = Array.from(text);
+  return (
+    <span className="uniq" aria-label={text}>
+      {chars.map((c, i) => {
+        const a = UNIQUE_SEED[i % UNIQUE_SEED.length];
+        const b = UNIQUE_SEED[(i * 5 + 3) % UNIQUE_SEED.length];
+        const isDot = c === "." && i === chars.length - 1;
+        const style = isDot
+          ? { "--d": `${0.15 + chars.length * 0.07 + 0.25}s` }
+          : {
+              "--x": `${((a - 0.5) * 1.6).toFixed(2)}em`,
+              "--y": `${((b - 0.5) * 1.4).toFixed(2)}em`,
+              "--r": `${Math.round((a - b) * 80)}deg`,
+              "--s": (0.35 + b * 1.3).toFixed(2),
+              "--d": `${(0.15 + a * 0.45).toFixed(2)}s`,
+            };
+        return (
+          <span
+            key={i}
+            aria-hidden="true"
+            className={`uniq__ch${i < accent ? " is-accent" : ""}${isDot ? " is-dot" : ""}${c === " " ? " is-space" : ""}`}
+            style={style}
+          >
+            {c === " " ? "\u00a0" : c}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+// ---- Be Unique.（本文の最初。ファーストビューはロゴだけ） ----
+function Intro() {
+  const [ref, inView] = useInView({ threshold: 0.3 });
+  return (
+    <section ref={ref} className={`poIntro${inView ? " is-in" : ""}`} aria-labelledby="intro-title">
+      <h1 className="poIntro__title" id="intro-title">
+        <UniqueChars text="Be Unique." accent={2} />
+      </h1>
+      <p className="poIntro__sub">ちょっと変わった、面白いものをつくる。</p>
+      {/* リード文：旧サイトの紹介文がベース */}
+      <p className="poIntro__lead">
+        株式会社POは、広告・アプリ・プロジェクト・イベントを手がけるクリエイティブエージェンシーです。
+        「かっこいい」や「使いやすい」にくわえて、見る人の記憶に残る、ちょっと変わった、面白いものを。
+        遊び心とアイデアを大切に、面白そうな方向が見えたら、すぐに試します。
+      </p>
     </section>
   );
 }
@@ -192,14 +274,17 @@ function ClickHint() {
 }
 
 function Card({ item, index, onOpen, hint = false }) {
+  const visual = (
+    <span className="card__visual">
+      <Visual item={item} />
+      <span className="card__type">{item.type}</span>
+      {hint && <ClickHint />}
+    </span>
+  );
   return (
     <li className="card" style={{ "--i": index }}>
       <button type="button" className="card__btn" aria-haspopup="dialog" onClick={(e) => onOpen(item, e.currentTarget)}>
-        <span className="card__visual">
-          <Visual item={item} />
-          <span className="card__type">{item.type}</span>
-          {hint && <ClickHint />}
-        </span>
+        {visual}
         <span className="card__title">{item.title}</span>
       </button>
     </li>
@@ -229,15 +314,24 @@ function Section({ s, onOpen, hint = false }) {
       </ul>
       {s.scope && (
         <div className="scope">
-          <p className="scope__lead">{s.scope.lead}</p>
+          <h3 className="scope__title">{s.scope.title}</h3>
+          <div className="scope__groups">
+            {s.scope.groups.map((group) => (
+              <div className="scope__group" key={group.title}>
+                <h4>■ {group.title}</h4>
+                {group.lines.map((line) => <p key={line}>{line}</p>)}
+              </div>
+            ))}
+          </div>
+          <p className="scope__note">{s.scope.note}</p>
+          <a className="scope__link" href="#contact">
+            ご相談や制作事例などお気軽にお問い合わせください <span aria-hidden="true">↗</span>
+          </a>
           <ul className="scope__areas">
             {s.scope.areas.map((a) => (
               <li key={a}>{a}</li>
             ))}
           </ul>
-          <a className="scope__link" href="#contact">
-            制作事例のご相談はお問い合わせから <span aria-hidden="true">↗</span>
-          </a>
         </div>
       )}
     </section>
@@ -247,6 +341,7 @@ function Section({ s, onOpen, hint = false }) {
 // ---- 詳細モーダル ----
 function Detail({ item, onClose }) {
   const ref = useRef(null);
+  const visualLink = item?.links?.[0];
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -262,12 +357,19 @@ function Detail({ item, onClose }) {
   return (
     <dialog ref={ref} className="detail" onClose={onClose} onClick={onClick} aria-labelledby="detail-title">
       {item && (
-        <div className="detail__inner" key={item.title}>
-          <button type="button" className="detail__close" onClick={onClose}>
-            閉じる <span aria-hidden="true">×</span>
+        <>
+          <button type="button" className="detail__close" onClick={onClose} aria-label="閉じる">
+            <span aria-hidden="true">×</span>
           </button>
+        <div className="detail__inner" key={item.title}>
           <div className="detail__visual">
-            <Visual item={item} big />
+            {visualLink ? (
+              <a className="detail__visualLink" href={visualLink.url} target="_blank" rel="noopener noreferrer" aria-label={`${item.title}：${visualLink.label}（新しいタブ）`}>
+                <Visual item={item} big />
+              </a>
+            ) : (
+              <Visual item={item} big />
+            )}
           </div>
           <div className="detail__body">
             <p className="detail__type">{item.type}</p>
@@ -275,6 +377,14 @@ function Detail({ item, onClose }) {
               {item.title}
             </h3>
             <p className="detail__text">{item.text || "概要は準備中です。"}</p>
+            {item.details?.map((section) => (
+              <section className="detail__spec" key={section.title}>
+                <h4>{section.title}</h4>
+                <ul>
+                  {section.items.map((text) => <li key={text}>{text}</li>)}
+                </ul>
+              </section>
+            ))}
             {item.links && item.links.length > 0 && (
               <ul className="detail__links">
                 {item.links.map((l) => (
@@ -288,6 +398,7 @@ function Detail({ item, onClose }) {
             )}
           </div>
         </div>
+        </>
       )}
     </dialog>
   );
@@ -375,12 +486,18 @@ function Members() {
         </h2>
         <p className="poSec__cat">メンバー</p>
       </div>
-      <p className="poSec__copy">2人のチームで、考えるところからつくるところまで。</p>
+      <p className="poSec__copy">アイデアを練るところから、かたちにするまで。</p>
       <ul className="members">
         {MEMBERS.map((m, i) => (
           <li key={m.name} className="member" style={{ "--i": i }}>
             <div className="member__photo">
-              <img src={m.photo} alt="" loading="lazy" />
+              {m.photoLink ? (
+                <a href={m.photoLink} target="_blank" rel="noopener noreferrer" aria-label={`${m.name}のサイトを見る（新しいタブ）`}>
+                  <img src={m.photo} alt="" loading="lazy" />
+                </a>
+              ) : (
+                <img src={m.photo} alt="" loading="lazy" />
+              )}
             </div>
             <div className="member__body">
               <p className="member__role">{m.role}</p>
@@ -389,6 +506,27 @@ function Members() {
                 <span>{m.nameEn}</span>
               </p>
               <p className="member__text">{m.text}</p>
+              {m.social?.length > 0 && (
+                <ul className="member__social" aria-label={`${m.name} のSNS`}>
+                  {m.social.map((s) => (
+                    <li key={s.url}>
+                      <a href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label}>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          {s.icon === "x" ? (
+                            <path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3L12 14.6 5.5 22H2.3l7.3-8.5L1.8 2h6.5l4.5 6.7L18.9 2Zm-1.1 18h1.7L7.3 3.9H5.5L17.8 20Z" fill="currentColor" />
+                          ) : (
+                            <g fill="none" stroke="currentColor" strokeWidth="1.8">
+                              <rect x="3" y="3" width="18" height="18" rx="5" />
+                              <circle cx="12" cy="12" r="4" />
+                              <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                            </g>
+                          )}
+                        </svg>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {m.links.length > 0 && (
                 <ul className="member__links">
                   {m.links.map((l) => (
@@ -425,9 +563,7 @@ function Contact() {
       </div>
       <div className="poContact__grid">
         <p className="poSec__copy">
-          まだ形になっていない相談でも大丈夫です。
-          <br />
-          「こんなことできる？」から、気軽にどうぞ。
+          「こんなことできる？」を、お聞かせください。
         </p>
         <ContactForm />
       </div>
@@ -438,7 +574,7 @@ function Contact() {
 // ---- フッター ----
 function Footer() {
   return (
-    <footer className="poFooter">
+    <footer className="poFooter" id="company">
       <div className="poFooter__top">
         <p className="poFooter__word" aria-hidden="true">
           <span>Be</span> Unique.
@@ -454,9 +590,6 @@ function Footer() {
         ))}
       </dl>
       <div className="poFooter__bottom">
-        <a href={THASE_URL} target="_blank" rel="noopener noreferrer">
-          代表 長谷川崇の個人サイト（T.HASE） <span aria-hidden="true">↗</span>
-        </a>
         <small>© {new Date().getFullYear()} PO Co., Ltd.</small>
       </div>
     </footer>
@@ -481,7 +614,14 @@ function QuickLinks() {
         </svg>
         <span>CONTACT</span>
       </a>
-      <a className="quick__top" href="#top" aria-label="ページの先頭に戻る">
+      <a className="quick__top" href="#top" aria-label="ページの先頭に戻る" onClick={(e) => {
+        e.preventDefault();
+        if (window.__poLenis) {
+          window.__poLenis.scrollTo(0, { immediate: true });
+        } else {
+          window.scrollTo({ top: 0, behavior: "instant" });
+        }
+      }}>
         ↑
       </a>
     </aside>
@@ -530,14 +670,18 @@ export default function PoHome() {
 
   // モーダルを開いている間は、うしろのページを止める
   useEffect(() => {
-    if (current) window.__poLenis?.stop();
-    else window.__poLenis?.start();
+    if (!current) return undefined;
+    return lockPageScroll();
   }, [current]);
 
   useEffect(() => {
     document.title = "株式会社PO";
+    document.documentElement.classList.add("po-page");
     document.body.classList.add("po-page");
-    return () => document.body.classList.remove("po-page");
+    return () => {
+      document.documentElement.classList.remove("po-page");
+      document.body.classList.remove("po-page");
+    };
   }, []);
 
   // 一度でもモーダルを開いたら、最初のサムネイルの「押せます」アイコンを消す
@@ -554,17 +698,18 @@ export default function PoHome() {
   }, []);
 
   return (
-    <div className="po">
+    <div className="po" id="top">
       <Header />
       <Kv />
       <main className="po__main" ref={mainRef}>
         <div className={`poBg${bgOn ? " is-on" : ""}`} aria-hidden="true">
           <TopPageBG />
         </div>
+        <Intro />
         {SECTIONS.map((s, si) => (
           <Section key={s.id} s={s} onOpen={open} hint={si === 0 && !hinted} />
         ))}
-        <AiPolicy />
+        {/* <AiPolicy /> */}
         <Members />
         <Contact />
       </main>

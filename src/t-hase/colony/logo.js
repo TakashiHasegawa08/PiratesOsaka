@@ -14,6 +14,7 @@ const LINE_MS = 520;
 const FILL_FROM = 380;
 const FILL_MS = 300;
 const DOT_FROM = 700;
+const SWAP = 0.3; // 散り具合がここまでの間に、ベクターのロゴから粒へ入れかえる
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const easeOut = (x) => 1 - Math.pow(1 - x, 3);
@@ -109,8 +110,12 @@ export function createLogo(canvas) {
 
     // 2. 止まっている間は、ロゴをベクターのまま描く（斜めの線もなめらか）
     //    左から右へ塗りが入り、ピンクのドットが弾んで入る
-    if (k === 0) {
+    //    散り始め（先頭に戻ってきたときも）は、ベクターのロゴを残したまま粒へ入れかえる
+    //    → 粒のギザギザしたロゴが見えないように
+    const vA = k === 0 ? 1 : 1 - clamp(k / SWAP);
+    if (vA > 0) {
       ctx.save();
+      ctx.globalAlpha = vA;
       ctx.setTransform(box.s * dpr, 0, 0, box.s * dpr, box.ox * dpr, box.oy * dpr);
       ctx.beginPath();
       ctx.rect(-2, -2, (LOGO_W + 4) * easeOut(ft), LOGO_H + 4);
@@ -122,14 +127,14 @@ export function createLogo(canvas) {
         const b = dt < 0.6 ? easeOut(dt / 0.6) * 1.35 : 1.35 - ((dt - 0.6) / 0.4) * 0.35;
         ctx.save();
         ctx.setTransform(box.s * dpr, 0, 0, box.s * dpr, box.ox * dpr, box.oy * dpr);
-        ctx.globalAlpha = Math.min(1, dt * 4);
         ctx.fillStyle = "#ff5aa8";
         ctx.beginPath();
         ctx.arc(DOT[0], DOT[1], DOT[2] * b, 0, Math.PI * 2);
+        ctx.globalAlpha = Math.min(1, dt * 4) * vA;
         ctx.fill();
         ctx.restore();
       }
-      return;
+      if (k === 0) return;
     }
 
     // 3. スクロールし始めたら粒に切りかえて、四方八方へ散らす
@@ -141,7 +146,7 @@ export function createLogo(canvas) {
       if (q.pink) {
         if (dt <= 0) continue;
       }
-      let a = 1 - clamp((t - 0.25) / 0.75);
+      let a = (1 - clamp((t - 0.25) / 0.75)) * clamp(k / SWAP);
       if (!q.pink) a *= clamp(ft * 1.6 - q.f * 0.6);
       if (a <= 0) continue;
       ctx.globalAlpha = a;

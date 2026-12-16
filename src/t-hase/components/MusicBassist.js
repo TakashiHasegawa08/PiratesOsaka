@@ -1,22 +1,26 @@
 // Music ページの右下（TOP ボタンの上）に、ベースを弾く T.HASE を常に表示する
 //   ・モデル：/models/thase_bass.glb（Tripo で作ったベースを持ったキャラクター。骨なし）
 //   ・トップと同じトゥーン調＋輪郭線
-//   ・左胸に PO のロゴを貼る（体の表面に沿わせるデカール）
+//   ・左胸に PO のロゴ（胸の表面のすぐ前に置いた平らな板。形が崩れないように）
 //   ・BPM に合わせて、跳ねる・沈む・左右に傾く。体の向きもゆっくり揺れる
 //   ・ページが開いたとき、画面の外の上からストンと落ちてきて、弾んでから右下の定位置に収まる
 //   ・「動きを減らす」設定では止める
 import React, { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { DecalGeometry } from "three/examples/jsm/geometries/DecalGeometry.js";
 
 const MODEL_URL = "/models/thase_bass.glb?v=1";
 const LOGO_URL = "/img/po_logo.svg";
 const BPM = 112; // リズムの速さ
+// 左右反転（true：ベースのネックが左、体が右。ページの内側＝左を向く）
+const MIRROR = true;
+const SIDE = MIRROR ? -1 : 1;
 const LIGHT = 0.9; // 全体の明るさ（背景に馴染みすぎないよう明るめ）
 
-// ロゴの位置（モデルの高さを 1 としたときの値）。x：横（ベースのぶん体は少し左に寄っている。＋が本人の左胸側）、y：高さ、size：幅
-const LOGO = { x: -0.025, y: 0.655, size: 0.065 };
+// ロゴの位置（モデルの高さを 1 としたときの値）。x：横（モデルはベースのネックまで含めて中央合わせなので、
+//   胴体は x が −0.17〜0 あたり。−0.09 がファスナーとストラップの間の左胸）、y：高さ、size：幅
+//   lift：体の表面からどれだけ浮かせるか
+const LOGO = { x: -0.09, y: 0.668, size: 0.055, lift: 0.004 };
 
 function makeGradient() {
   const d = new Uint8Array([70, 70, 70, 255, 150, 150, 150, 255, 255, 255, 255, 255]);
@@ -92,6 +96,9 @@ export default function MusicBassist() {
     scene.add(pivot);
     const turn = new THREE.Group(); // 体の向き
     pivot.add(turn);
+    const flip = new THREE.Group(); // 左右反転
+    flip.scale.x = SIDE;
+    turn.add(flip);
 
     let raf = 0;
     let disposed = false;
@@ -112,7 +119,7 @@ export default function MusicBassist() {
       const k = 1 / size.y; // 高さを 1 にそろえる
       model.scale.setScalar(k);
       model.position.set(-((box.min.x + box.max.x) / 2) * k, -box.min.y * k, -((box.min.z + box.max.z) / 2) * k);
-      turn.add(model);
+      flip.add(model);
       model.updateMatrixWorld(true);
 
       const meshes = [];
@@ -130,35 +137,64 @@ export default function MusicBassist() {
         o.add(new THREE.Mesh(o.geometry, outline));
       });
 
-      // 左胸の PO ロゴ：前から光線を当てて体の表面の位置と向きを取り、そこへ貼る
+      // 左胸の PO ロゴ：体の表面に沿わせて貼ると、服のしわやファスナーの段差で形が崩れるので、
+      //   胸の表面のすぐ前に「平らな板」として置く。向きは、ロゴの周りに何本か光線を当てて取った
+      //   体の表面の向きの平均（上は常に真上）。モデルの中に入れるので、体と一緒に動く
       const logo = await loadWhiteLogo(LOGO_URL);
       if (logo && !disposed) {
-        const ray = new THREE.Raycaster(new THREE.Vector3(LOGO.x, LOGO.y, 2), new THREE.Vector3(0, 0, -1));
-        const hit = ray.intersectObjects(meshes, false)[0];
-        if (hit) {
-          const target = hit.object;
-          const n = hit.face.normal.clone().transformDirection(target.matrixWorld);
-          const orient = new THREE.Euler().setFromQuaternion(
-            new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n),
-          );
-          const geo = new DecalGeometry(target, hit.point, orient, new THREE.Vector3(LOGO.size, LOGO.size * logo.aspect, 0.05));
-          const mat = new THREE.MeshBasicMaterial({
-            map: logo.texture,
-            transparent: true,
-            depthTest: true,
-            depthWrite: false,
-            polygonOffset: true,
-            polygonOffsetFactor: -4,
+        const ray = new THREE.Raycaster();
+        const back = new THREE.Vector3(0, 0, -1);
+        const cast = (x, y) => {
+          ray.set(new THREE.Vector3(x, y, 2), back);
+          return ray.intersectObjects(meshes, false)[0] || null;
+        };
+        const geo = new THREE.PlaneGeometry(LOGO.size, LOGO.size * logo.aspect);
+        const mat = new THREE.MeshBasicMaterial({
+          map: logo.texture,
+          transparent: true,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -4,
+          polygonOffsetUnits: -4,
+        });
+        const plate = new THREE.Mesh(geo, mat);
+        const place = (x, y) => {
+          // 体の向き（turn）を正面に戻した状態で測る
+          const ry = turn.rotation.y;
+          turn.rotation.y = 0;
+          scene.updateMatrixWorld(true);
+          const center = cast(x, y);
+          if (!center) {
+            turn.rotation.y = ry;
+            return false;
+          }
+          const r = LOGO.size * 0.5;
+          const n = new THREE.Vector3();
+          let front = -Infinity;
+          [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].forEach(([dx, dy]) => {
+            const h = cast(x + dx, y + dy);
+            if (!h) return;
+            n.add(h.face.normal.clone().transformDirection(h.object.matrixWorld));
+            front = Math.max(front, h.point.z); // ロゴの範囲でいちばん手前にある表面
           });
-          const decal = new THREE.Mesh(geo, mat);
-          // デカールはワールド座標で作られるので、モデルと一緒に動くようにモデルの中へ移す
-          target.updateMatrixWorld(true);
-          decal.applyMatrix4(new THREE.Matrix4().copy(target.matrixWorld).invert());
-          target.add(decal);
-        }
+          n.y = 0; // 上下には傾けない（ロゴがゆがんで見えないように）
+          if (n.lengthSq() < 1e-6) n.set(0, 0, 1);
+          n.normalize();
+          // 体の表面より少しだけ手前に置く（曲面にめりこまないよう、範囲のいちばん手前の表面に合わせる）
+          plate.position.set(center.point.x, center.point.y, Math.max(center.point.z, front)).addScaledVector(n, LOGO.lift);
+          plate.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+          plate.scale.set(1, 1, 1);
+          // モデルと一緒に動くように、モデルの中へ移す（ワールド → モデルの座標）
+          model.updateMatrixWorld(true);
+          plate.applyMatrix4(new THREE.Matrix4().copy(model.matrixWorld).invert());
+          model.add(plate);
+          turn.rotation.y = ry;
+          return true;
+        };
+        place(LOGO.x * SIDE, LOGO.y); // 反転しているときは、左胸の位置も左右逆になる
       }
 
-      camera.position.set(-0.25, 0.58, 3.3);
+      camera.position.set(-0.25 * SIDE, 0.58, 3.3);
       camera.lookAt(0, 0.5, 0);
 
       // 登場：画面の外の上から、まっすぐストンと落ちてきて、着地で弾んで定位置に収まる
@@ -191,9 +227,9 @@ export default function MusicBassist() {
           pivot.position.y = Math.sin(ph * Math.PI) * 0.018; // 跳ねる
           pivot.scale.set(1 + hit * 0.025, 1 - hit * 0.035, 1 + hit * 0.025); // 拍の頭で沈む
           pivot.rotation.z = side * 0.035 * Math.sin(ph * Math.PI); // 左右に傾く
-          turn.rotation.y = 0.3 + Math.sin(t * 0.5) * 0.25; // 体の向きをゆっくり（右下にいるので、少し左＝ページの中を向く）
+          turn.rotation.y = SIDE * (0.3 + Math.sin(t * 0.5) * 0.25); // 体の向きをゆっくり（右下にいるので、少し左＝ページの中を向く）
         } else {
-          turn.rotation.y = 0.3;
+          turn.rotation.y = SIDE * 0.3;
         }
         renderer.render(scene, camera);
       };

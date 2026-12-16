@@ -9,6 +9,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { bindLandingRig, landingAmount } from "./landing";
 import { FACE_REGION } from "./face";
+import { createSandDust } from "./sandDust";
 
 // 試作（r128）と同じ色味にするため、色空間の変換を使わない
 THREE.ColorManagement.enabled = false;
@@ -32,9 +33,13 @@ const KEYS = [
   [0.86, [10, -288, 14], [0, -318, 0]], // 地面が見えてくる
   [1, [6, BOT + 5.6, 11.5], [0, BOT + 3.3, 0]], // 着地したキャラクターに寄る
 ];
-export const CHARACTER_IN = 0.48; // キャラクターが現れ始める
+export const CHARACTER_IN = 0.19; // キャラクターが現れ始める（最初のワード「創り人。」が出たすぐあと。元は 0.3）
 export const FALL_START = 0.8; // 落ち始める
 export const TOUCH_DOWN = 0.93; // 着地
+// 着地したあとの小さなダンス
+const DANCE_EVERY = 7; // 何秒ごとに踊るか
+const DANCE_LEN = 2.6; // 踊っている長さ（秒）
+const DANCE_BPM = 112; // リズムの速さ
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (x) => x * x * (3 - 2 * x);
@@ -287,11 +292,14 @@ export function createColonyScene(canvas, { lite = false, reduced = false } = {}
   // 着地したときに広がる光の輪
   const dust = new THREE.Mesh(
     new THREE.TorusGeometry(1, 0.25, 6, 48),
-    new THREE.MeshBasicMaterial({ color: 0xdfe6ff, transparent: true, opacity: 0 }),
+    new THREE.MeshBasicMaterial({ color: 0xdfe6ff, transparent: true, opacity: 0, depthWrite: false }),
   );
   dust.rotation.x = Math.PI / 2;
   dust.position.y = BOT + 0.2;
   scene.add(dust);
+
+  // 着地したときに足元から上がる薄い砂煙（調整は sandDust.js）
+  const sandDust = createSandDust(scene, BOT, { lite });
 
   // ---- キャラクター（仮） ----
   const character = new THREE.Group();
@@ -437,13 +445,29 @@ export function createColonyScene(canvas, { lite = false, reduced = false } = {}
     wasAboveLanding = p < TOUCH_DOWN;
     const compression = landingStart === null ? 0 : landingAmount(now - landingStart);
     const landingDrop = poseLanding ? poseLanding(compression) * modelScale : 0;
+    // 着地したあと：たまに小さく左右に揺れて踊る（DANCE_EVERY 秒ごとに DANCE_LEN 秒だけ）
+    let sway = 0;
+    let hop = 0;
+    if (p >= TOUCH_DOWN + 0.05 && !reduced) {
+      const tt = (now / 1000) % DANCE_EVERY;
+      if (tt < DANCE_LEN) {
+        const env = Math.sin((tt / DANCE_LEN) * Math.PI); // 入りと終わりはやわらかく
+        const beat = tt * DANCE_BPM / 60; // 拍
+        sway = env * 0.075 * Math.sin(beat * Math.PI); // 1拍ごとに左右へ
+        hop = env * 0.12 * Math.abs(Math.sin(beat * Math.PI)); // 拍に合わせて小さく弾む
+        rotY += env * 0.18 * Math.sin(beat * Math.PI * 0.5); // 体の向きも少しだけ
+      }
+    }
     character.position.copy(at);
+    character.position.y += hop;
     character.rotation.y = rotY;
+    character.rotation.z = sway;
     character.visible = f.q > 0 || p >= FALL_START;
     body.scale.set(scale * (2 - squash), scale * squash, scale * (2 - squash));
     body.position.y = 1.85 * scale * squash;
     arms.forEach((a) => (a.rotation.z = a.userData.side * (0.35 + armUp * 1.6)));
 
+    sandDust.update(landingStart === null ? null : now - landingStart);
     const dk = clamp((p - TOUCH_DOWN) / 0.06);
     dust.material.opacity = p >= TOUCH_DOWN ? (1 - dk) * 0.8 : 0;
     dust.scale.setScalar(1 + dk * 7);
@@ -466,6 +490,7 @@ export function createColonyScene(canvas, { lite = false, reduced = false } = {}
 
   function dispose() {
     renderer.dispose();
+    sandDust.dispose();
     scene.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
     });

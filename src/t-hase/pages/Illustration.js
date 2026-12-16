@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Modal from "react-modal";
 // 旧サイト（src/components/IllustrationWorks.js）の動きをそのまま使い、見た目だけ t-hase 用にしたもの
 import PageTitle from "../components/PageTitle";
@@ -12,12 +12,63 @@ function IllustrationWorks() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalIsOpen, setModalIsOpen] = useState(false);
-  const [selectedImage, setSelectedImage] = useState(null);
+  const [selectedIndex, setSelectedIndex] = useState(null); // モーダルで表示中の画像（items の何番目か）
   const [scrollPos, setScrollPos] = useState(0);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
 
   document.title = "Illustration | T.HASE";
+
+  // 画像のある投稿だけを並べたリスト。一覧とモーダルの前後移動で共通に使う
+  const items = useMemo(
+    () =>
+      posts
+        .map((post, index) => {
+          const media = post._embedded?.["wp:featuredmedia"]?.[0];
+          return {
+            id: post.id,
+            thumbnailUrl: media?.media_details?.sizes?.thumbnail?.source_url,
+            fullImageUrl: media?.source_url,
+            altText: media?.alt_text,
+            no: index + 1,
+          };
+        })
+        .filter((item) => item.thumbnailUrl), // ★ 画像がない場合はスキップ！
+    [posts]
+  );
+  const selectedImage = selectedIndex != null ? items[selectedIndex] : null;
+  const canNav = items.length > 1;
+
+  // 前後の画像へ。端まで行ったら反対側に戻る
+  const showPrev = () =>
+    setSelectedIndex((i) => (i == null ? i : (i - 1 + items.length) % items.length));
+  const showNext = () => setSelectedIndex((i) => (i == null ? i : (i + 1) % items.length));
+
+  // キーボードの ← → でも移動できる
+  useEffect(() => {
+    if (!modalIsOpen) return;
+    const onKey = (e) => {
+      if (e.key === "ArrowLeft") showPrev();
+      if (e.key === "ArrowRight") showNext();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modalIsOpen, items.length]);
+
+  // スマホ：左右にスワイプで移動
+  const touchX = useRef(null);
+  const onTouchStart = (e) => {
+    touchX.current = e.touches[0].clientX;
+  };
+  const onTouchEnd = (e) => {
+    if (touchX.current == null) return;
+    const dx = e.changedTouches[0].clientX - touchX.current;
+    touchX.current = null;
+    if (!canNav || Math.abs(dx) < 50) return;
+    if (dx > 0) showPrev();
+    else showNext();
+  };
 
   useEffect(() => {
     fetchPosts(page);
@@ -44,12 +95,12 @@ function IllustrationWorks() {
     }
   };
 
-  const openModal = (image) => {
+  const openModal = (index) => {
     const scrollbarWidth = getScrollbarWidth();
     setScrollPos(window.pageYOffset);
     document.body.style.overflow = "hidden";
     document.body.style.marginRight = `${scrollbarWidth}px`;
-    setSelectedImage(image);
+    setSelectedIndex(index);
     setModalIsOpen(true);
   };
 
@@ -58,7 +109,7 @@ function IllustrationWorks() {
     document.body.style.marginRight = "";
     window.scrollTo(0, scrollPos);
     setModalIsOpen(false);
-    setSelectedImage(null);
+    setSelectedIndex(null);
   };
 
   const getScrollbarWidth = () => {
@@ -101,30 +152,14 @@ function IllustrationWorks() {
             </div>
           </div>
           <div className="gallery">
-            {posts.map((post, index) => {
-              const thumbnailUrl =
-                post._embedded?.["wp:featuredmedia"]?.[0]?.media_details?.sizes
-                  ?.thumbnail?.source_url;
-              const fullImageUrl =
-                post._embedded?.["wp:featuredmedia"]?.[0]?.source_url;
-              const altText =
-                post._embedded?.["wp:featuredmedia"]?.[0]?.alt_text;
-
-              // ★ 画像がない場合はスキップ！
-              if (!thumbnailUrl) return null;
-
-              return (
-                <div key={post.id} className="list js-scroll">
-                  <div
-                    className="gallery-item"
-                    onClick={() => openModal({ fullImageUrl, altText, no: index + 1 })}
-                  >
-                    {/* 横の帯が左右からすべり込んで組み上がる。横に並んだ順に少しずつずらす */}
-                    <SliceImage src={thumbnailUrl} alt={altText} delay={(index % 5) * 0.07} />
-                  </div>
+            {items.map((item, index) => (
+              <div key={item.id} className="list js-scroll">
+                <div className="gallery-item" onClick={() => openModal(index)}>
+                  {/* 横の帯が左右からすべり込んで組み上がる。横に並んだ順に少しずつずらす */}
+                  <SliceImage src={item.thumbnailUrl} alt={item.altText} delay={(index % 5) * 0.07} />
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
 
           <div id="load-more-container">
@@ -158,6 +193,11 @@ function IllustrationWorks() {
             <div className="viewer__bar">
               <span className="viewer__no">IMG_{String(selectedImage?.no || 0).padStart(3, "0")}</span>
               <span className="viewer__kind">// ILLUSTRATION</span>
+              {canNav && (
+                <span className="viewer__count">
+                  {String(selectedIndex + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}
+                </span>
+              )}
               <i className="viewer__rule" aria-hidden="true" />
               <button onClick={closeModal} className="viewer__close" aria-label="閉じる">
                 <span aria-hidden="true" />
@@ -165,7 +205,7 @@ function IllustrationWorks() {
               </button>
             </div>
             {/* 画像：四隅にカギの枠。開くと、光の線が上から下へ走りながら画像が現れる */}
-            <div className="viewer__frame">
+            <div className="viewer__frame" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
               <i className="viewer__corner is-tl" aria-hidden="true" />
               <i className="viewer__corner is-tr" aria-hidden="true" />
               <i className="viewer__corner is-bl" aria-hidden="true" />
@@ -180,6 +220,17 @@ function IllustrationWorks() {
                   />
                   <span className="viewer__scan" aria-hidden="true" />
                 </div>
+              )}
+              {/* 前後の画像へ移動する矢印 */}
+              {canNav && (
+                <>
+                  <button type="button" className="viewer__nav is-prev" onClick={showPrev} aria-label="前の画像">
+                    <span aria-hidden="true" />
+                  </button>
+                  <button type="button" className="viewer__nav is-next" onClick={showNext} aria-label="次の画像">
+                    <span aria-hidden="true" />
+                  </button>
+                </>
               )}
             </div>
             {selectedImage?.altText && <p className="viewer__caption">{selectedImage.altText}</p>}

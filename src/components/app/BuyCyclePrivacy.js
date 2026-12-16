@@ -1,21 +1,12 @@
 import React from "react";
-import Header from "../Header";
-import Footer from "../Footer";
-import Title from "../Title";
+import PoSubPage from "../po/PoSubPage"; // トップページと同じデザインの下層ページの枠
 
 function BuyCyclePrivacy() {
   document.title = "BuyCycle プライバシーポリシー | 株式会社PO";
 
   return (
-    <div id="privacyPage">
-      <Header />
-      <div className="contents_inner">
-        <Title>Privacy Policy</Title>
-
-        <div className="layout">
-          <div className="postBox">
-            <div className="postWrap" style={{ display: "block" }}>
-              <article className="privacyArticle">
+    <PoSubPage en="PRIVACY POLICY" cat="プライバシーポリシー" back={{ to: "/app", label: "Apps" }} className="poPrivacy">
+      <article className="privacyArticle">
                 <h2>BuyCycle（買い物リスト）プライバシーポリシー</h2>
                 <p>制定日：2026年1月22日</p>
                 <p>改定日：2026年6月17日</p>
@@ -118,12 +109,7 @@ function BuyCyclePrivacy() {
                   改定後は本ページにて告知します。
                 </p>
               </article>
-            </div>
-          </div>
-        </div>
-      </div>
-      <Footer />
-    </div>
+    </PoSubPage>
   );
 }
 

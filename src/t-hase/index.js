@@ -17,6 +17,10 @@ import "./styles/legacy.scss"; // Music・イラスト・ブログ（旧サイ�
 import "./styles/personality.scss"; // Personality（宇宙船の中）
 import "./styles/lab.scss"; // WEBサイト・アプリ（未来の研究所）
 
+// Game（制作中・非公開）：開発サーバー（npm run start:thase）の /game でだけ開ける
+//   本番ビルドにはコードも音源も入らない。公開するときは、この条件を外して、音源（private-thase/sounds）を public-thase/sounds へ移す
+const Game = process.env.NODE_ENV !== "production" ? React.lazy(() => import("./pages/Game")) : null;
+
 function App() {
   return (
     <BrowserRouter>
@@ -30,6 +34,16 @@ function App() {
             <Route path="/post/:slug" element={<Post />} />
             <Route path="/personality" element={<Personality />} />
             <Route path="/web" element={<Lab />} />
+            {Game && (
+              <Route
+                path="/game"
+                element={
+                  <React.Suspense fallback={null}>
+                    <Game />
+                  </React.Suspense>
+                }
+              />
+            )}
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Layout>

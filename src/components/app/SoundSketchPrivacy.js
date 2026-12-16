@@ -1,21 +1,12 @@
 import React from "react";
-import Header from "../Header";
-import Footer from "../Footer";
-import Title from "../Title";
+import PoSubPage from "../po/PoSubPage"; // トップページと同じデザインの下層ページの枠
 
 function SoundSketchPrivacy() {
   document.title = "SoundSketch プライバシーポリシー | 株式会社PO";
 
   return (
-    <div id="privacyPage">
-      <Header />
-      <div className="contents_inner">
-        <Title>Privacy Policy</Title>
-
-        <div className="layout">
-          <div className="postBox">
-            <div className="postWrap" style={{ display: "block" }}>
-              <article className="privacyArticle">
+    <PoSubPage en="PRIVACY POLICY" cat="プライバシーポリシー" back={{ to: "/app", label: "Apps" }} className="poPrivacy">
+      <article className="privacyArticle">
                 <h2>SoundSketch プライバシーポリシー</h2>
                 <p>制定日：2026年7月15日</p>
                 <p>運営者：株式会社PO</p>
@@ -95,12 +86,7 @@ function SoundSketchPrivacy() {
                   改定後は本ページにて告知します。
                 </p>
               </article>
-            </div>
-          </div>
-        </div>
-      </div>
-      <Footer />
-    </div>
+    </PoSubPage>
   );
 }
 

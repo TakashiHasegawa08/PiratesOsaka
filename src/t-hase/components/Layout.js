@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import Logo from "./Logo";
 import Warp from "./Warp";
+import { initSmoothScroll, scrollToY } from "../lib/smoothScroll";
 
 // no と ja はスマホのメニューでだけ表示（番号はトップのスキル表示とそろえる）
 //   end：トップ（/）は、ほかのページにいるときに選択中にならないように
@@ -74,7 +75,7 @@ function Header() {
         </p>
         <ul>
           {NAV.map((n, i) => (
-            <li key={n.to} className={`navItem ${n.end ? "navItem--top" : ""}`} style={{ "--i": i }}>
+            <li key={n.to} className="navItem" style={{ "--i": i }}>
               {n.hash ? (
                 <Link to={n.to}>
                   <NavLabel n={n} />
@@ -88,7 +89,7 @@ function Header() {
                     if (n.end && location.pathname === "/") {
                       e.preventDefault();
                       setOpen(false);
-                      window.scrollTo({ top: 0, behavior: "instant" });
+                      scrollToY(0);
                     }
                   }}
                 >
@@ -131,7 +132,7 @@ function ToTop() {
   }, [pathname]);
   const toTop = () => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    scrollToY(0, !reduced);
   };
   return (
     <button
@@ -210,7 +211,12 @@ function Footer() {
           </li>
         ))}
       </ul>
-      <small className="siteFooter__copy">© {new Date().getFullYear()} T.HASE / PO Inc.</small>
+      {/* コピーライト：押すと PO のサイトへ（見た目はただの文字のまま） */}
+      <small className="siteFooter__copy">
+        <a href="https://p-o.ltd/" target="_blank" rel="noopener noreferrer">
+          © {new Date().getFullYear()} T.HASE / PO Inc.
+        </a>
+      </small>
     </footer>
   );
 }
@@ -218,6 +224,8 @@ function Footer() {
 export default function Layout({ children }) {
   const { pathname, hash } = useLocation();
   const prevPath = useRef(null);
+  // PC だけ慣性スクロール
+  useEffect(() => initSmoothScroll(), []);
   // ページを移ったら先頭へ。#profile など付きのリンクはその位置へ
   //   下層からトップに戻ったときは、縦穴の一番下（キャラクターが着地した場面）に戻す
   useEffect(() => {
@@ -225,7 +233,7 @@ export default function Layout({ children }) {
     prevPath.current = pathname;
     // メニューの「TOP」から来たとき（/#top）は、ページの先頭へ
     if (pathname === "/" && hash === "#top") {
-      window.scrollTo({ top: 0, behavior: "instant" });
+      scrollToY(0);
       return;
     }
     if (pathname === "/" && from && from !== "/" && !hash) {
@@ -238,18 +246,18 @@ export default function Layout({ children }) {
           return;
         }
         const top = sec.getBoundingClientRect().top + window.scrollY;
-        window.scrollTo({ top: top + sec.offsetHeight - window.innerHeight, behavior: "instant" });
+        scrollToY(top + sec.offsetHeight - window.innerHeight);
       };
       toLanding();
       return;
     }
     if (!hash) {
-      window.scrollTo(0, 0);
+      scrollToY(0);
       return;
     }
     const t = setTimeout(() => {
       const el = document.getElementById(hash.slice(1));
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (el) scrollToY(el.getBoundingClientRect().top + window.scrollY, true);
     }, 80);
     return () => clearTimeout(t);
   }, [pathname, hash]);

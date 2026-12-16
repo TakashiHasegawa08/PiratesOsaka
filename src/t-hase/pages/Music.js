@@ -7,6 +7,7 @@ import MusicBassist from "../components/MusicBassist"; // 左下でベースを�
 import TileImage from "../components/TileImage";
 import { asset, isCrossOriginAssets } from "../lib/asset";
 import { songs } from "../data/songs";
+import { createJacketBars } from "../components/jacketBars"; // ジャケット＋バーのビジュアライザー
 
 function Music() {
   const openModalRef = useRef(null); // useRefを用意して、openModalを格納する
@@ -16,16 +17,20 @@ function Music() {
     const closeModal = document.getElementById("closeModal");
     const modalAudio = document.getElementById("modalAudio");
     const canvas = document.getElementById("audioVisualizer");
-    const ctx = canvas.getContext("2d");
 
     document.title = "Music | T.HASE";
 
     let audioContext;
     let sourceNode;
     let analyser;
-    let dataArray;
+    // ビジュアライザー：ジャケットを大きく見せて、その下にバーを並べる
+    const stage = document.getElementById("modalStage");
+    const jacket = document.getElementById("modalJacket");
+    const orb = createJacketBars(canvas, () => analyser || null, stage);
 
-    const openModal = (sound, title, startTime = 0) => {
+    const openModal = (sound, title, startTime = 0, image = "") => {
+      jacket.src = image ? asset(image) : "";
+      jacket.alt = title;
       // modalAudio.src = sound;
       // modalAudio.currentTime = startTime;
       // modalAudio.play();
@@ -55,70 +60,28 @@ function Music() {
         analyser = audioContext.createAnalyser();
         sourceNode.connect(analyser);
         analyser.connect(audioContext.destination);
-        dataArray = new Uint8Array(analyser.frequencyBinCount);
+        // キックの立ち上がりを拾いやすいよう、平滑化は控えめに
+        analyser.smoothingTimeConstant = 0.55;
       }
 
-      const drawVisualizer = () => {
-        if (!analyser) return;
-        analyser.getByteFrequencyData(dataArray);
-
-        const dpr = window.devicePixelRatio || 1;
-        const displayWidth = canvas.clientWidth;
-        const displayHeight = canvas.clientHeight;
-
-        if (
-          canvas.width !== displayWidth * dpr ||
-          canvas.height !== displayHeight * dpr
-        ) {
-          canvas.width = displayWidth * dpr;
-          canvas.height = displayHeight * dpr;
-          ctx.scale(dpr, dpr);
-        }
-
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        const barWidth = canvas.width / (dataArray.length / 5 / dpr);
-        const amplificationFactor = 2.2;
-        const maxBarHeight = canvas.height / dpr;
-
-        dataArray.forEach((value, index) => {
-          if (index % 2 !== 0) return;
-
-          let adjustedValue = Math.pow(value, 0.85);
-          let barHeight =
-            (adjustedValue / 288) * maxBarHeight * amplificationFactor;
-
-          if (barHeight > maxBarHeight) {
-            barHeight = maxBarHeight;
-          }
-
-          const x = (index / 2) * barWidth;
-
-          ctx.strokeStyle = "white";
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(x, canvas.height / dpr);
-          ctx.lineTo(x, canvas.height / dpr - barHeight);
-          ctx.stroke();
-        });
-
-        requestAnimationFrame(drawVisualizer);
-      };
-
-      drawVisualizer();
+      orb.start();
     };
 
     openModalRef.current = openModal; // useRefにopenModalを格納する
 
-    closeModal.addEventListener("click", () => {
+    const handleClose = () => {
       modal.classList.add("hidden");
       modalAudio.pause();
-    });
+      orb.stop();
+    };
+    closeModal.addEventListener("click", handleClose);
 
     return () => {
       if (audioContext) {
         audioContext.close();
       }
-      closeModal.removeEventListener("click", () => {});
+      closeModal.removeEventListener("click", handleClose);
+      orb.dispose();
     };
   }, []);
 
@@ -197,6 +160,7 @@ function Music() {
                             song.sound,
                             song.title,
                             song.startTime,
+                            song.image,
                           )
                         }
                       >
@@ -208,7 +172,9 @@ function Music() {
                       </div>
 
                       <div className="soundList-text">
-                        <p className="soundList-title">{song.title}</p>
+                        <p className="soundList-title" title={song.title}>
+                          {song.title}
+                        </p>
                         <ul className="store_lists">
                           {song.stores.map((store, idx) => (
                             <li key={idx}>
@@ -259,7 +225,13 @@ function Music() {
           </button>
           <h2 id="modalTitle" className="modal-title"></h2>
           <div className="visualizer-container">
-            <canvas id="audioVisualizer"></canvas>
+            {/* ジャケット（低音に合わせて少しふくらみ、後ろが光る）と、その下のバー */}
+            <div id="modalStage" className="jacketStage">
+              <div className="jacketStage__art">
+                <img id="modalJacket" className="jacketStage__img" alt="" />
+              </div>
+              <canvas id="audioVisualizer" className="jacketStage__bars"></canvas>
+            </div>
           </div>
           {/* 音源は p-o.ltd から読み込むため、ビジュアライザー用に CORS を有効にする */}
           <audio id="modalAudio" controls crossOrigin={isCrossOriginAssets ? "anonymous" : undefined}></audio>

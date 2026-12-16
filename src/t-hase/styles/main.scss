@@ -233,7 +233,7 @@ figure {
       flex-direction: column;
       overflow-y: auto;
       overscroll-behavior-y: contain;
-      padding: 88px $pad 28px;
+      padding: 78px $pad 18px; // 中身が高さ 700px の画面に収まるように
       background:
         repeating-linear-gradient(0deg, rgba(159, 216, 255, 0.04) 0 1px, transparent 1px 3px),
         linear-gradient(rgba(159, 216, 255, 0.06) 1px, transparent 1px) 0 0 / 100% 48px,
@@ -306,7 +306,7 @@ figure {
       flex-shrink: 0;
       flex-direction: column;
       gap: 0;
-      margin: 18px 0 0;
+      margin: 12px 0 0;
     }
 
     .navItem {
@@ -329,7 +329,7 @@ figure {
       grid-template-columns: 34px 1fr;
       grid-template-rows: auto auto;
       align-items: end;
-      padding: 14px 0 12px;
+      padding: 9px 0 8px;
       background: none;
       font-size: inherit;
       text-decoration: none;
@@ -349,7 +349,7 @@ figure {
     // 英字：縦長の太いゴシック
     .navItem__en {
       position: relative;
-      font-size: 44px;
+      font-size: 32px;
       font-weight: 800;
       font-variation-settings: "wdth" 62;
       line-height: 0.86;
@@ -407,7 +407,7 @@ figure {
         display: flex !important;
         align-items: center;
         gap: 16px;
-        padding: 14px 18px !important;
+        padding: 10px 14px !important;
         background: rgba(8, 14, 30, 0.6) !important;
         border: 1px solid rgba(159, 216, 255, 0.3);
         clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
@@ -498,8 +498,8 @@ figure {
   }
   .siteHeader .siteHeader__nav {
     left: auto;
-    width: min(500px, 92vw);
-    padding: 100px 44px 32px;
+    width: min(460px, 92vw);
+    padding: 72px 40px 18px; // 中身が高さ 700px の画面に収まるように（上から積む）
     border-left: 1px solid rgba(159, 216, 255, 0.25);
     box-shadow: -30px 0 80px rgba(0, 0, 0, 0.5);
     clip-path: inset(0 0 0 100%);
@@ -508,11 +508,11 @@ figure {
     clip-path: inset(0);
   }
   .siteHeader .navItem__en {
-    font-size: 56px;
+    font-size: 38px;
   }
   .siteHeader__nav a {
-    grid-template-columns: 56px 1fr;
-    padding: 18px 0 16px;
+    grid-template-columns: 48px 1fr;
+    padding: 8px 0 8px;
   }
   .siteHeader .navItem__no {
     font-size: 13px;
@@ -521,10 +521,10 @@ figure {
     font-size: 12px;
   }
   .siteHeader__company .company__logo {
-    width: 64px;
+    width: 48px;
   }
   .siteHeader__company .company__name {
-    font-size: 22px;
+    font-size: 18px;
   }
   // PC はマウスを乗せたときも色ずれ
   .siteHeader__nav a:hover .navItem__en::before,
@@ -542,7 +542,7 @@ figure {
     opacity: 1;
   }
   100% {
-    top: 100%;
+    top: calc(100% - 2px); // 下端ぴったりで止める（はみ出すとメニューが 2px だけスクロールできてしまう）
     opacity: 0;
   }
 }
@@ -568,6 +568,9 @@ figure {
 }
 
 .siteFooter {
+  // 下層ページの背景（固定の星空・砂漠など）より手前に出す。これが無いと © が背景の下に隠れる
+  position: relative;
+  z-index: 5;
   margin-top: 64px;
   // 左右は「TOP」ボタンの分だけ同じように空けて、アイコンが画面のまん中に来るようにする
   padding: 16px calc(#{$pad} + 72px);
@@ -629,6 +632,16 @@ figure {
   &__copy {
     grid-column: 3;
     justify-self: end;
+    color: #c9d6e4; // どの背景でも読めるように少し明るく
+    text-shadow: 0 0 6px rgba(0, 0, 0, 0.8);
+
+    // PO サイトへのリンク。見た目はただの文字のまま（下線・色の変化なし）
+    a,
+    a:hover,
+    a:focus-visible {
+      color: inherit;
+      text-decoration: none;
+    }
   }
 
   // スマホ：アイコンと © を1行に左寄せで並べて、フッターの高さをなるべく小さく
@@ -926,6 +939,15 @@ $pink: #e85298;
     position: absolute;
     inset: 0;
     pointer-events: none;
+    // スキルの窓の幅。幅 1110px 以下の PC では、画面幅に合わせて少し縮める
+    --hud-w: 310px;
+
+    @media (min-width: 769px) and (max-width: 1110px) {
+      --hud-w: clamp(240px, 27vw, 310px);
+    }
+    @include sp {
+      --hud-w: 168px;
+    }
   }
   &__slot {
     position: absolute;
@@ -978,11 +1000,20 @@ $hud-blue: #9fd8ff;
 $hud-mono: ui-monospace, Menlo, monospace;
 
 .hud {
-  width: 310px;
+  width: var(--hud-w, 310px);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   font-family: $hud-mono;
+
+  // パネルの後ろに、ぼかした黒い影（背景の 3D から浮かせて、押せるパネルだとわかりやすく）
+  //   パネルは角を斜めに切っている（clip-path）ので、box-shadow ではなく外側の drop-shadow で付ける
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 6px rgba(0, 0, 0, 0.6));
+
+  @include sp {
+    // スマホはぼかしを短く
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 3px rgba(0, 0, 0, 0.6));
+  }
 
   @include sp {
     width: 168px;
@@ -1171,22 +1202,159 @@ $hud-mono: ui-monospace, Menlo, monospace;
       background: rgba(159, 216, 255, 0.3);
     }
   }
-  &__panel:hover &__foot span:last-child {
-    animation: hudNudge 0.6s ease-in-out infinite;
+  &__action {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    font-size: 9px;
+    letter-spacing: 0.18em;
   }
+  // レーダーの点：ピンクの点が明滅し、そこから輪が広がる
+  &__ping {
+    position: relative;
+    flex-shrink: 0;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: $pink;
+    box-shadow: 0 0 6px $pink;
+    animation: hudPingDot 2s ease-in-out infinite;
 
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: 50%;
+      border: 1px solid $pink;
+      opacity: 0;
+      animation: hudPing 2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+    }
+    &::after {
+      animation-delay: 0.35s;
+    }
+  }
+  // 文字：左から右へ、光の帯が流れる
+  &__click,
+  &__tap {
+    background: linear-gradient(90deg, $pink 0 40%, #ffe3f1 50%, $pink 60% 100%) 0 0 / 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: hudShine 2.8s linear infinite;
+  }
+  &__tap {
+    display: none;
+  }
+  @include sp {
+    &__click { display: none; }
+    &__tap { display: inline; }
+  }
+  // 右端の矢印ボタン：ピンクの枠の中を、矢印が右へ抜けては左から入ってくる
+  &__go {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 90, 168, 0.7);
+    clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
+    transition: background 0.25s, border-color 0.25s;
+
+    svg {
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: square;
+      animation: hudGo 1.8s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+    }
+  }
+  // マウスを乗せると、ボタンがピンクに塗られて矢印が速く流れる
+  &__panel:hover &__go,
+  &__panel:focus-visible &__go {
+    background: $pink;
+    border-color: $pink;
+    color: #0b0d16;
+
+    svg {
+      animation-duration: 0.9s;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     &.is-on,
     &.is-on &__panel,
     &.is-on &__gauge i,
     &.is-on &__title::before,
     &.is-on &__title::after,
-    &__panel::after {
+    &__panel::after,
+    &__ping,
+    &__ping::before,
+    &__ping::after,
+    &__click,
+    &__tap,
+    &__go svg {
       animation: none;
     }
     &.is-on &__gauge i {
       transform: none;
     }
+  }
+}
+
+@keyframes hudPing {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: scale(4);
+  }
+}
+@keyframes hudPingDot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes hudShine {
+  0% {
+    background-position: 100% 0;
+  }
+  60%,
+  100% {
+    background-position: -50% 0;
+  }
+}
+@keyframes hudGo {
+  0%,
+  50% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  65% {
+    transform: translateX(140%);
+    opacity: 1;
+  }
+  66% {
+    transform: translateX(-140%);
+    opacity: 0;
+  }
+  70% {
+    opacity: 1;
+  }
+  82%,
+  100% {
+    transform: translateX(0);
   }
 }
 
@@ -1486,7 +1654,8 @@ $hud-mono: ui-monospace, Menlo, monospace;
 .prof {
   position: absolute;
   left: 61%; // 人物との重なりは少しだけ
-  top: 31%;
+  // 右上のスキルの窓（上から 14%・高さ 150px ほど）の下に来るように
+  top: max(31%, calc(14% + 162px));
   width: min(420px, 34vw);
   text-align: left;
   pointer-events: none;
@@ -1498,7 +1667,6 @@ $hud-mono: ui-monospace, Menlo, monospace;
     background: rgba(4, 6, 16, 0.62);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
-    border-left: 2px solid rgba(255, 90, 168, 0.8);
     opacity: 0;
     transition: opacity 0.6s;
   }
@@ -1525,7 +1693,7 @@ $hud-mono: ui-monospace, Menlo, monospace;
       transform: none;
     }
 
-    // 小さな見出し（whoami など）
+    // 小さな見出し（name など）
     dt {
       margin: 0;
       font-family: ui-monospace, Menlo, monospace;
@@ -1550,7 +1718,7 @@ $hud-mono: ui-monospace, Menlo, monospace;
     }
   }
   // 名前は大きく
-  &__row--whoami {
+  &__row--name {
     margin-bottom: 12px;
     dd {
       display: flex;
@@ -1564,7 +1732,7 @@ $hud-mono: ui-monospace, Menlo, monospace;
     }
   }
   &__name-jp {
-    font-size: 0.82em;
+    font-size: 0.5em; // 日本語名は英字の名前より一段小さく
     white-space: nowrap;
   }
   // 生年月日：スマホは「（昭和50年）」から改行するので、行間をつめる
@@ -1585,7 +1753,7 @@ $hud-mono: ui-monospace, Menlo, monospace;
     &__row dd {
       font-size: 12px;
     }
-    &__row--whoami dd {
+    &__row--name dd {
       font-size: 22px;
     }
     &__row--about dd {
@@ -1611,7 +1779,7 @@ $hud-mono: ui-monospace, Menlo, monospace;
         font-size: 11px;
       }
     }
-    &__row--whoami dd {
+    &__row--name dd {
       font-size: 16px;
     }
     &__row--about dd {
@@ -1634,7 +1802,7 @@ $hud-mono: ui-monospace, Menlo, monospace;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 3px; // アイコンと BLOG の文字を近づける
   color: #dff3ff;
   text-decoration: none;
   opacity: 0;
@@ -1677,6 +1845,7 @@ $hud-mono: ui-monospace, Menlo, monospace;
   &__label {
     font-family: "Archivo Variable", sans-serif;
     font-size: 14px;
+    line-height: 1; // 文字の上下の余白をなくして、アイコンに近づける
     font-weight: 800;
     font-variation-settings: "wdth" 62;
     letter-spacing: 0.16em;
@@ -1720,32 +1889,28 @@ $hud-mono: ui-monospace, Menlo, monospace;
   }
 }
 
-// メニューの「TOP」：トップへ戻るリンクなので、ほかの項目より小さい1行にする（番号・英字・日本語を横並び）
-.siteHeader .navItem--top {
-  a {
-    grid-template-columns: 34px auto 1fr;
-    grid-template-rows: auto;
-    align-items: baseline;
-    padding: 8px 0 10px;
+// スマホのメニュー：上の「NAV_SYS ── T.HASE」は、ロゴと CLOSE ボタンの間に置く。
+//   項目は上から積む（上の余白をつめる）
+@media (max-width: 768px) {
+  .siteHeader .siteHeader__navHead {
+    position: absolute;
+    top: 33px;
+    left: 100px;
+    right: 100px;
+  }
+  .siteHeader .siteHeader__nav {
+    padding-top: 66px;
+  }
+}
 
-    @media (min-width: 769px) {
-      grid-template-columns: 56px auto 1fr;
-    }
-  }
-  .navItem__no {
-    grid-column: 1;
-    grid-row: 1;
-    align-self: baseline;
-    margin-top: 0;
-  }
-  .navItem__en {
-    grid-column: 2;
-    grid-row: 1;
-    font-size: 26px;
-  }
-  .navItem__ja {
-    grid-column: 3;
-    grid-row: 1;
-    margin: 0 0 0 10px;
-  }
+// 慣性スクロール（Lenis）用。PC のときだけ html に .lenis が付く
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
 }

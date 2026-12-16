@@ -15,6 +15,16 @@ import { SECTIONS } from "../../data/poItems";
 
 const bySection = (id) => SECTIONS.find((s) => s.id === id)?.items || [];
 
+// ▼ WEB の並び順（このページだけ。会社サイトの並びは変えない）
+//   T.HASE BASE はこのサイト自身なので最後に。ここに無い実績は、T.HASE BASE の手前に並ぶ
+const WEB_ORDER = ["Guitap ブランディングサイト", "ワタクシゴト", "World Music Charts", "ORB"];
+const WEB_LAST = ["T.HASE BASE"];
+const webRank = (title) => {
+  if (WEB_LAST.includes(title)) return 1000 + WEB_LAST.indexOf(title);
+  const i = WEB_ORDER.indexOf(title);
+  return i < 0 ? 500 : i;
+};
+
 // ▼ ラボの区画（見出しとコピー）
 const SECTORS = [
   {
@@ -23,7 +33,11 @@ const SECTORS = [
     en: "WEB",
     ja: "WEBサイト",
     copy: "Webサイトの企画から、デザイン・開発まで。",
-    items: bySection("advertise").filter((it) => it.type.includes("Webサイト")),
+    items: bySection("advertise")
+      .filter((it) => it.type.includes("Webサイト"))
+      .map((it, i) => ({ it, i }))
+      .sort((a, b) => webRank(a.it.title) - webRank(b.it.title) || a.i - b.i)
+      .map(({ it }) => it),
   },
   {
     id: "app",
@@ -83,7 +97,7 @@ function LabStatus() {
     <div className="labStatus" aria-hidden="true">
       <p className="labStatus__cell">
         <span>FACILITY</span>
-        <b>T.HASE R&amp;D LAB</b>
+        <b>T.HASE BASE</b>
       </p>
       <p className="labStatus__cell">
         <span>LAB TIME</span>
@@ -146,11 +160,26 @@ function Pod({ item, code, index }) {
             <i /> ONLINE
           </span>
         </p>
-        <div className="pod__visual">
-          <Specimen item={item} />
-          <span className="pod__scan" aria-hidden="true" />
-          <span className="pod__grid" aria-hidden="true" />
-        </div>
+        {/* サムネイル：リンクがあれば、押すと1つ目のリンク先を別タブで開く */}
+        {item.links?.[0]?.url ? (
+          <a
+            className="pod__visual is-link"
+            href={item.links[0].url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${item.title}（${item.links[0].label}）`}
+          >
+            <Specimen item={item} />
+            <span className="pod__scan" aria-hidden="true" />
+            <span className="pod__grid" aria-hidden="true" />
+          </a>
+        ) : (
+          <div className="pod__visual">
+            <Specimen item={item} />
+            <span className="pod__scan" aria-hidden="true" />
+            <span className="pod__grid" aria-hidden="true" />
+          </div>
+        )}
         <div className="pod__body">
           <p className="pod__type">{item.type}</p>
           <h3 className="pod__title" data-text={item.title}>

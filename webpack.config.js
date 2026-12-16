@@ -129,6 +129,27 @@ const mainConfig = {
 //   npm run build        … メイン → t-hase の順にビルド（dist/t-hase に出力）
 //   npm run start:thase  … t-hase だけをローカル確認（port 3001）
 // ------------------------------------------------------------
+// SNS は JS を実行せず HTML だけを読むので、OGP を変えたいページは専用の HTML を書き出す。
+// 追加するときは public-thase/.htaccess にも振り分けを1行足す
+const thasePages = [
+  {
+    filename: "index.html",
+    title: "T.HASE",
+    description: "T.HASE の音楽・イラストレーション・ブログ。",
+    url: "https://t-hase.p-o.ltd/",
+    image: "https://t-hase.p-o.ltd/img/ogp/ogp_thase.jpg",
+    imageHeight: 630,
+  },
+  {
+    filename: "music.html",
+    title: "Music | T.HASE",
+    description: "T.HASEが手がけた楽曲を試聴・配信リンクからチェックできます♪",
+    url: "https://t-hase.p-o.ltd/music",
+    image: "https://p-o.ltd/img/music_img/T_HASE_music_works_OGP_bunner_1200_628px.jpg",
+    imageHeight: 628,
+  },
+];
+
 const thaseConfig = (argv) => {
   const dev = argv.mode !== "production";
   return {
@@ -169,14 +190,24 @@ const thaseConfig = (argv) => {
       ],
     },
     plugins: [
-      new HtmlWebpackPlugin({ template: "./public-thase/index.html" }),
+      ...thasePages.map(
+        ({ filename, ...page }) =>
+          new HtmlWebpackPlugin({ template: "./public-thase/index.html", filename, page })
+      ),
       ...(dev ? [] : [new MiniCssExtractPlugin({ filename: "styles.[contenthash].css" })]),
       new CopyWebpackPlugin({
         patterns: [
           {
             from: path.resolve(__dirname, "public-thase"),
             to: path.resolve(__dirname, "dist/t-hase"),
-            globOptions: { ignore: ["**/index.html", "**/.DS_Store"], dot: true },
+            // 除外するのはトップの index.html だけ（music-ogp/index.html はコピーする）
+            globOptions: {
+              ignore: [
+                path.resolve(__dirname, "public-thase/index.html").replace(/\\/g, "/"),
+                "**/.DS_Store",
+              ],
+              dot: true,
+            },
           },
           {
             // 旧サイトと共通のスクリプト（スクロールで表示）
@@ -195,6 +226,7 @@ const thaseConfig = (argv) => {
       historyApiFallback: true,
       static: [
         { directory: path.join(__dirname, "public-thase") },
+        { directory: path.join(__dirname, "private-thase") }, // 制作中の素材（ビルドには含めない）
         { directory: path.join(__dirname, "public") },
       ],
       port: 3001,

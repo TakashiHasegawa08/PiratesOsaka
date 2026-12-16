@@ -16,12 +16,12 @@ export const SECTIONS = [
     id: "advertise",
     en: "ADVERTISE",
     cat: "グラフィック・Web・映像",
-    copy: "ひとつの企画から、もっと多くの表現を。",
+    copy: "伝えたいことを、ワクワクする表現に。",
     items: [
       {
         type: "Webサイト",
-        title: "T.HASE",
-        text: "代表・長谷川崇の個人サイト。スペースコロニーの縦穴を降りていく3Dのトップから、音楽・イラスト・ブログ・パーソナリティの各ページへ。",
+        title: "T.HASE BASE",
+        text: "近未来・サイバーをコンセプトにした、T.HASE（長谷川崇）のクリエイティブベース。3Dキャラクターや遊び心のある仕掛けを通じて、音楽・イラスト・Web・アプリの制作活動と人となりを紹介するサイトです。",
         image: "/img/sq/sq_THASE.svg",
         links: [{ label: "Webサイトを見る", url: "https://t-hase.p-o.ltd/" }],
       },
@@ -50,7 +50,7 @@ export const SECTIONS = [
         type: "Webサイト・SNS運用",
         title: "ORB",
         text: "池尻大橋・神泉の音楽バー ORB の公式サイト制作と、Instagram の運用（投稿の企画・撮影・運用）を担当しています。",
-        image: "/img/sq/sq_ORB.jpg",
+        image: "/img/sq/sq_ORB_renewal.jpg",
         links: [
           { label: "Webサイトを見る", url: "https://orb-music.com/" },
           { label: "Instagram を見る", url: "https://www.instagram.com/orb_musicbar/" },
@@ -59,7 +59,26 @@ export const SECTIONS = [
     ],
     // 掲載できない事例の代わりに、対応できる領域を文字で伝える
     scope: {
-      lead: "誌面やグラフィックなど、ここに掲載できない実績もあります。",
+      title: "対応可能領域",
+      groups: [
+        {
+          title: "グラフィックデザイン",
+          lines: ["広告、イラストレーション、パンフレット、ロゴ、バナー ほか", "Adobe Illustrator / Photoshop / InDesign ほか"],
+        },
+        {
+          title: "WEBサイト・アプリ制作",
+          lines: ["HTML / CSS / JavaScript", "WordPress / PHP / React / Firebase / Shopify", "CMS構築、運用・保守 ほか"],
+        },
+        {
+          title: "映像制作",
+          lines: ["撮影・編集 ほか", "Adobe Premiere Pro / After Effects"],
+        },
+        {
+          title: "音楽制作",
+          lines: ["DTMによる楽曲制作ほか", "Ableton Live"],
+        },
+      ],
+      note: "CodexやClaudeなどのAIツールも積極的に活用し、従来の制作手法と組み合わせることで、効率的かつ柔軟な制作体制を構築しています。",
       areas: ["チラシ・ポスター", "ロゴ", "イラスト", "Webサイト・LP", "Webバナー", "撮影・動画編集", "SNS運用"],
     },
   },
@@ -67,61 +86,83 @@ export const SECTIONS = [
     id: "app",
     en: "APP",
     cat: "アプリの企画・開発",
-    copy: "日々の「こうしたい」を、アプリに。",
+    copy: "暮らしに、仕事に、遊びに。アイデアをアプリに。",
     items: [
-      {
-        type: "Webアプリ",
-        title: "TaskTime",
-        text: "制作や仕事にかかった時間を記録する工数管理アプリ。",
-        image: "/img/sq/sq_TT.jpg",
-        links: [{ label: "TaskTime を試す", url: "https://tasktime.tech/trial/" }],
-      },
       {
         type: "iOSアプリ",
         title: "Guitap",
         text: "iPhone をギターのように構えて、画面の弦を弾いて演奏できるバーチャルギター。",
         icon: "/img/app/Gitap_icon.png",
-        tint: "#231815",
+        tint: "#ffffff",
         links: [{ label: "App Store で見る", url: "https://apps.apple.com/jp/app/guitap-pocket-guitar/id6773235836" }],
+      },
+      {
+        type: "Webアプリ",
+        title: "TaskTime",
+        text: "制作や仕事にかかった時間を記録する工数管理アプリ。",
+        details: [
+          {
+            title: "主な機能",
+            items: [
+              "プロジェクト／タスクの登録・編集（ガントチャート形式）",
+              "担当者別の工数（時間）の入力と集計",
+              "管理者ダッシュボード、メンバーの招待と認証管理",
+              "Firebase Authentication を使ったログイン機能",
+            ],
+          },
+          {
+            title: "開発技術・要件｜フロントエンド：React",
+            items: [
+              "React DnD によるドラッグ＆ドロップ対応",
+              "react-datepicker を用いた日付選択",
+              "GSAP + ScrollTrigger によるアニメーション表現",
+              "Three.js（@react-three/fiber）による3Dロゴ演出",
+            ],
+          },
+          {
+            title: "バックエンド：Firebase",
+            items: [
+              "Firestore：リアルタイムデータベース",
+              "Authentication：Googleログイン対応",
+              "Cloud Functions：管理者によるユーザー作成・メール送信処理",
+              "Storage：アセット管理／Hosting：デプロイ先",
+            ],
+          },
+        ],
+        image: "/img/sq/sq_TT.jpg",
+        links: [{ label: "TaskTime を試す", url: "https://tasktime.tech/trial/" }],
+      },
+      {
+        type: "iOSアプリ",
+        title: "English Train-ing",
+        text: "英語の構文を「見て・聞いて・書いて」学べる英語学習アプリ。1ページに1つの構文で、通勤中に片手で使えます。",
+        icon: "/img/app/EnglishMEMO_icon.png",
+        tint: "#ffffff",
+        links: [{ label: "App Store で見る", url: "https://apps.apple.com/jp/app/english-train-ing-%E8%8B%B1%E8%AA%9E%E5%AD%A6%E7%BF%92/id6819982126" }],
       },
       {
         type: "iOSアプリ",
         title: "BuyCycle",
         text: "「買うもの」と「家にあるもの」を分けて管理できる買い物リスト。",
         icon: "/img/app/BC_thumb_480px.png",
-        tint: "#dfe7dc",
+        tint: "#ffffff",
         links: [{ label: "App Store で見る", url: "https://apps.apple.com/jp/app/buycycle/id6758200587" }],
       },
       {
         type: "iOSアプリ",
         title: "DrinkCTRL",
-        text: "",
+        text: "飲んだお酒をタップして、毎日の飲酒量を手軽に記録。純アルコール量の自動計算や、設定した上限までの残り量の表示、週・月ごとのグラフで、飲酒習慣を見える化するアプリです。",
         icon: "/img/app/DrinkCTRL_icon.png",
-        tint: "#e7e1d6",
-        links: [],
+        tint: "#ffffff",
+        links: [{ label: "App Store で見る", url: "https://apps.apple.com/jp/app/drinkctrl/id6822582832" }],
       },
       {
         type: "iOSアプリ",
         title: "Noir Calendar",
-        text: "",
+        text: "黒を基調にした、シンプルで見やすいカレンダーアプリ。Appleのカレンダーと連携し、予定の確認・追加・編集に対応。日ごとの忙しさを濃淡で表示し、予定や空き時間をすっきり把握できます。",
         icon: "/img/app/NoirCalendar_icon.png",
-        tint: "#2b2523",
-        links: [],
-      },
-      {
-        type: "macOSアプリ",
-        title: "MiniStick",
-        text: "",
-        icon: "/img/app/MiniStick_icon.png",
-        tint: "#efe3c8",
-        links: [],
-      },
-      {
-        type: "iOSアプリ",
-        title: "English Train-ing",
-        text: "英語の構文を「見て・聞いて・書いて」学べる英語学習アプリ。1ページに1つの構文で、通勤中に片手で使えます。",
-        image: "/img/sq/sq_EnglishTraining.png",
-        links: [{ label: "App Store で見る", url: "https://apps.apple.com/jp/app/english-train-ing-%E8%8B%B1%E8%AA%9E%E5%AD%A6%E7%BF%92/id6819982126" }],
+        tint: "#ffffff",
+        links: [{ label: "App Store で見る", url: "https://apps.apple.com/jp/app/noir-calendar/id6825145276" }],
       },
     ],
   },
@@ -139,7 +180,7 @@ export const SECTIONS = [
         links: [{ label: "ワタクシゴトを見る", url: "https://www.watakushigoto.work/" }],
       },
       {
-        type: "音楽プロデュース",
+        type: "トータルプロデュース",
         title: "Geminids2",
         text: "「宇宙でライブしたい！」がコンセプトのガールズボーカルユニット。楽曲制作を含めてトータルプロデュース。",
         image: "/img/sq/sq_Gemi.jpg",
@@ -175,7 +216,7 @@ export const SECTIONS = [
         title: "Music Night",
         text: "90年代の名曲をみんなで演奏するイベント。ORB を会場に開催しています。",
         image: "/img/sq/sq_MusicNight.jpg",
-        links: [],
+        links: [{ label: "イベントページを見る", url: "https://tunagate.com/circle/225613" }],
       },
     ],
   },
@@ -187,6 +228,7 @@ export const NAV = [
   { href: "#project", label: "Project", ja: "プロジェクト" },
   { href: "#event", label: "Event", ja: "イベント" },
   { href: "#member", label: "Member", ja: "メンバー" },
+  { href: "#company", label: "Company", ja: "会社概要" },
   { href: "#contact", label: "Contact", ja: "お問い合わせ" },
 ];
 
@@ -202,13 +244,19 @@ export const AI_POLICY = {
 export const MEMBERS = [
   {
     photo: "/img/PO_staff00.png",
+    photoLink: "https://t-hase.p-o.ltd/",
     role: "Producer",
-    name: "長谷川 崇",
-    nameEn: "T.HASE",
-    text: "代表。企画から、デザイン、Web・アプリ開発、音楽まで。創り人。",
+    name: "T.HASE",
+    nameEn: "長谷川 崇",
+    text: "代表。創り人。",
+    social: [
+      { label: "X（Twitter）", icon: "x", url: "https://x.com/t_hase" },
+      { label: "Instagram", icon: "instagram", url: "https://www.instagram.com/t.hase08/" },
+    ],
     links: [
-      { label: "T.HASE（個人サイト）", url: "https://t-hase.p-o.ltd/" },
-      { label: "Geminids2", url: "https://geminids2.com" },
+      { label: "T.HASE BASE", url: "https://t-hase.p-o.ltd/" },
+      { label: "Music", url: "https://t-hase.p-o.ltd/music" },
+      { label: "Illustration", url: "https://t-hase.p-o.ltd/illustration" },
     ],
   },
   {
@@ -216,7 +264,7 @@ export const MEMBERS = [
     role: "Creative Director",
     name: "ハンザキ",
     nameEn: "Hanzaki",
-    text: "デザイナー。アートディレクションとグラフィックを担当。",
+    text: "デザイナー。",
     links: [],
   },
 ];
@@ -226,5 +274,5 @@ export const COMPANY = [
   { k: "代表", v: "長谷川 崇" },
   { k: "設立", v: "2008年8月12日" },
   { k: "従業員", v: "2名" },
-  { k: "事業内容", v: "Webサイト・アプリ制作／グラフィックデザイン／イラストレーション／広告の企画／音楽制作・プロデュース／出版／イベント制作／映像制作" },
+  { k: "事業内容", v: "広告企画・制作／Webサイト・アプリ制作／グラフィックデザイン／イラストレーション／音楽制作・プロデュース／出版／イベント制作／映像制作 ほか" },
 ];

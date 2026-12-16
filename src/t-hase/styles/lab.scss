@@ -125,12 +125,21 @@ $l-pad: clamp(20px, 4vw, 56px);
 // ---------- 右下の研究員 T.HASE（Music のベースの T.HASE と同じ置き方） ----------
 .labResearcher {
   position: fixed;
-  right: 0;
+  // PC：本文にかかりすぎないよう、箱ごと右端の外へ少しはみ出させて右に寄せる（絵の周りに余白があるので切れない）
+  right: -76px;
   bottom: 76px;
   z-index: 3;
   width: 315px;
   height: 480px;
+
   pointer-events: none;
+
+  // 幅 1440px 以下の PC は、ひと回り小さく
+  @media (min-width: 769px) and (max-width: 1440px) {
+    right: -80px;
+    width: 268px;
+    height: 408px;
+  }
 
   canvas {
     display: block;
@@ -799,5 +808,25 @@ $l-pad: clamp(20px, 4vw, 56px);
   }
   .pod.is-in .pod__visual img {
     animation: none;
+  }
+}
+
+// サムネイルがリンクのとき
+a.pod__visual.is-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+
+  img {
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  &:hover img,
+  &:focus-visible img {
+    transform: scale(1.04);
+  }
+  &:focus-visible {
+    outline: 2px solid #ff5aa8;
+    outline-offset: 3px;
   }
 }
