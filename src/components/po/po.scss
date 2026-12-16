@@ -1327,8 +1327,41 @@ body.po-page {
     }
     .message {
       font-size: 14px;
+      line-height: 1.7;
       color: $ink;
     }
+    &#form button:disabled {
+      background: $mute;
+      cursor: default;
+    }
+  }
+}
+
+// 送信完了のお知らせ
+.sentDialog {
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 40px));
+  margin: auto;
+  padding: 40px 28px 32px;
+  text-align: center;
+  color: $ink;
+  background: $paper-light;
+  border: 0;
+  border-radius: 8px;
+
+  &::backdrop {
+    background: rgba(35, 24, 21, 0.55);
+  }
+  &__title {
+    margin: 0 0 14px;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+  &__text {
+    margin: 0 0 24px;
+    font-size: 14px;
+    line-height: 1.9;
   }
 }
 
