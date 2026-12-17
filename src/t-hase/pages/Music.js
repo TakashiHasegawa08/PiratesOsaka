@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
+import ArrowOut from "../components/ArrowOut";
 // 旧サイト（src/components/Music.js）の動きをそのまま使い、見た目だけ t-hase 用にしたもの
-import { Helmet } from "react-helmet";
 import PageTitle from "../components/PageTitle";
 import DesertSky from "../components/DesertSky";
 import MusicBassist from "../components/MusicBassist"; // 左下でベースを弾く T.HASE
@@ -17,8 +17,6 @@ function Music() {
     const closeModal = document.getElementById("closeModal");
     const modalAudio = document.getElementById("modalAudio");
     const canvas = document.getElementById("audioVisualizer");
-
-    document.title = "Music | T.HASE";
 
     let audioContext;
     let sourceNode;
@@ -91,35 +89,6 @@ function Music() {
 
   return (
     <div id="musicPage">
-      {/* OGP設定 */}
-      <Helmet>
-        <title>Music | T.HASE</title>
-        <meta property="og:title" content="Music | T.HASE" />
-        <meta
-          property="og:description"
-          content="T.HASEが手がけた楽曲を試聴・配信リンクからチェックできます♪"
-        />
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://t-hase.p-o.ltd/music" />
-        <meta
-          property="og:image"
-          content="https://p-o.ltd/img/music_img/T_HASE_music_works_OGP_bunner_1200_628px.jpg?v=20250810"
-        />
-        <meta property="og:site_name" content="T.HASE" />
-        {/* Twitter */}
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Music | T.HASE" />
-        <meta
-          name="twitter:description"
-          content="T.HASEが手がけた楽曲を試聴・配信リンクからチェックできます♪"
-        />
-        <meta
-          name="twitter:image"
-          content="https://p-o.ltd/img/music_img/T_HASE_music_works_OGP_bunner_1200_628px.jpg?v=20250810"
-        />
-        <link rel="canonical" href="https://t-hase.p-o.ltd/music" />
-      </Helmet>
-
       {/* 背景：砂の惑星 */}
       <DesertSky />
       <MusicBassist />
@@ -130,11 +99,11 @@ function Music() {
           no="01"
           en="Music"
           ja="音楽"
-          lead="作詞・作曲・アレンジまで手がけたオリジナル楽曲です。ジャケットを押すと、その場で試聴できます。"
+          lead="作詞・作曲・編曲まで手がけたオリジナル楽曲です。ジャケットを押すと、その場で試聴できます。"
         />
         <div className="outer">
           <article className="">
-            <div className="creditWrap">
+            <div className="creditWrap creditWrap--line">
               <p className="credit">
                 All songs written, composed, programmed by
               </p>
@@ -212,7 +181,7 @@ function Music() {
                 <span className="produce__text">
                   「宇宙でライブしたい！」がコンセプトのガールズボーカルユニット。楽曲制作を含め、トータルプロデュースしています。
                 </span>
-                <span className="produce__more">公式サイトを見る ↗</span>
+                <span className="produce__more">公式サイトを見る <ArrowOut /></span>
               </span>
             </a>
           </section>

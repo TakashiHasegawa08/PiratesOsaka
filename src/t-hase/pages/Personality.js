@@ -4,6 +4,7 @@
 //   ・所属／略歴／ワタクシゴト出演回／未来の目的地
 //   ※ 文章は仮で流しこんだもの。あとで精査する
 import React, { useEffect, useRef, useState } from "react";
+import ArrowOut from "../components/ArrowOut";
 import Gacha from "../components/Gacha";
 import PageTitle from "../components/PageTitle";
 import FlapTitle from "../components/FlapTitle"; // 小見出し（発車案内板のようにめくれる）
@@ -15,7 +16,7 @@ const CREW = [
   { key: "NAME", label: "名前", value: "長谷川 崇 ／ T.HASE\n株式会社PO 代表\n（2008年にパイレーツ大阪として創業）" },
   { key: "ORIGIN", label: "生まれ", value: "1975.08.12（昭和50年）\n兵庫県尼崎市\n東京ではあまり関西弁が出ない" },
   { key: "SKILL", label: "道具", value: "Webサイト制作・アプリ開発・\n音楽制作・イラスト・\n映像編集・イベント企画" },
-  { key: "TYPE", label: "性格", value: "モノ創りが好き。\nプレーヤー志向。\n人と違うことがしたくなる性分。\nやや目立ちたがりの気質あり。" },
+  { key: "TYPE", label: "性格", value: "モノ創りが好き。\nプレーヤー志向。\n人と違うことがしたくなる性分。" },
 ];
 
 // ▼ 略歴　y：年（わからないものは空）
@@ -28,12 +29,13 @@ const LOG = [
   { y: "2001", t: "大阪デザイナー専門学校 イラストレーション学科（夜間部） 卒業", d: "昼は飲食店で働きながら通う。厨房で仕事の基礎をイチから鍛えられる。" },
   { y: "", t: "大阪のデザイン会社に就職", d: "グラフィックデザイナーとして2年あまりを過ごす。" },
   { y: "", t: "再び東京へ。デザイナーのはずが営業に", d: "会社の都合で、思いがけず営業の道へ。" },
-  { y: "", t: "広告制作会社から、大手広告代理店へ出向", d: "このとき出会った方々とは、今もつながっている。" },
+  { y: "", t: "広告制作会社から、広告代理店へ出向", d: "このとき出会った方々とは、今もつながっている。" },
   { y: "2008", t: "株式会社パイレーツ大阪を設立", d: "広告のグラフィックとイラストの制作会社として、ひとりで始める。" },
   { y: "", t: "Geminids2 のプロデュースを始める", d: "ガールズボーカルユニットを結成。" },
   { y: "", t: "Web とコーディングへ", d: "コロナ禍でチラシ制作の仕事が減ったのを機に、Webサイト制作の業務に軸足を移す。" },
   { y: "", t: "社名を株式会社PO に", d: "デザイナーが仲間に加わる。" },
-  { y: "2025", t: "50歳の生誕祭", d: "久しぶりにセッションイベントを開く。" },
+  { y: "2025", t: "「ワタクシゴト」始動", d: "仕事についてインタビューする企画を、ヒライケンとスタート。" },
+  { y: "", t: "50歳の生誕祭", d: "久しぶりにセッションイベントを開く。" },
   { y: "", t: "自社の Web アプリ「TaskTime」をつくる", d: "受託の仕事に加えて、自社開発のサービスを。" },
 ];
 
@@ -42,12 +44,13 @@ const CHAPTERS = [
   { key: "PAST", label: "第1話　過去", id: "iyILF6UvYQw" },
   { key: "NOW", label: "第2話　いま", id: "U5UGkaCB3L0" },
   { key: "FUTURE", label: "第3話　未来", id: "hMN0-7Elacg" },
+  { key: "EXTRA", label: "ウラトーク", id: "rrfgblmeTIo" },
 ];
 
 // ▼ 未来の目的地
 const NEXT = [
-  { key: "FES", t: "音楽フェスを開く", d: "音楽で関わってきた人たちを集めて、いつか自分のフェスを。" },
-  { key: "MOVIE", t: "映画を撮る", d: "60歳までに、みんなで1本。一生、酒のつまみにできるものを。題材はレストラン。" },
+  { key: "FES", t: "音楽フェスを開く", d: "音楽で関わってきた人たちを集めて、野外フェスを開催する。" },
+  { key: "MOVIE", t: "映画を撮る", d: "60歳までには撮りたい。題材はレストラン。" },
 ];
 
 // ▼ 所属（バンド・チーム）。リンクは別タブで開く
@@ -295,7 +298,7 @@ function Console() {
   );
 }
 
-// ---- ワタクシゴト：3話をタブで切りかえ ----
+// ---- ワタクシゴト：3話＋ウラトークをタブで切りかえ ----
 function Chapters() {
   const [n, setN] = useState(0);
   const c = CHAPTERS[n];
@@ -323,10 +326,6 @@ function Chapters() {
 }
 
 export default function Personality() {
-  useEffect(() => {
-    document.title = "Personality | T.HASE";
-  }, []);
-
   return (
     <section id="profile" className="ship" aria-label="パーソナリティ">
       <LabResearcher personality />
@@ -369,7 +368,7 @@ export default function Personality() {
                   <span className="clubs__t">{c.t}</span>
                   <span className="clubs__d">{c.d}</span>
                   <span className="clubs__go">
-                    Webサイトを見る <b aria-hidden="true">↗</b>
+                    Webサイトを見る <b aria-hidden="true"><ArrowOut /></b>
                   </span>
                 </span>
               </a>
@@ -416,10 +415,10 @@ export default function Personality() {
           <p className="labCall__title">お仕事などのご相談は、株式会社PO へ。</p>
           <div className="labCall__btns">
             <a href="https://p-o.ltd/#contact" target="_blank" rel="noopener noreferrer" className="labBtn is-primary">
-              お問い合わせ <span aria-hidden="true">↗</span>
+              お問い合わせ <span aria-hidden="true"><ArrowOut /></span>
             </a>
             <a href="https://p-o.ltd/" target="_blank" rel="noopener noreferrer" className="labBtn">
-              株式会社PO のサイト <span aria-hidden="true">↗</span>
+              株式会社PO のサイト <span aria-hidden="true"><ArrowOut /></span>
             </a>
           </div>
         </aside>

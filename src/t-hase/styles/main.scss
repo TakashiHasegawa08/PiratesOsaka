@@ -32,6 +32,14 @@ html {
   scrollbar-gutter: stable;
 }
 
+:root {
+  --home-foot: 67px; // トップページのフッターの高さ（着地の画面に重ねる分）
+
+  @include sp {
+    --home-foot: 51px;
+  }
+}
+
 body {
   margin: 0;
   background: $ink;
@@ -83,6 +91,18 @@ figure {
 ::selection {
   background: $paper;
   color: $ink;
+}
+
+// 画面には出さず、検索エンジンと読み上げにだけ伝える文字
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .skipLink {
@@ -146,6 +166,26 @@ figure {
   color: #fff;
   // 画像の上でもロゴとメニューが読めるよう、上から黒を薄くかける
   background: linear-gradient(rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0));
+  // 帯の透明な部分は、下にある窓やリンクを押せるように素通しにする
+  pointer-events: none;
+  transition: opacity 0.9s ease;
+
+  // トップの冒頭：隠しておく（キーボードで移動できるよう、フォーカスが入ったら出す）
+  &.is-opening:not(:has(:focus-visible)) {
+    opacity: 0;
+    transition-duration: 0.4s;
+
+    .siteHeader__name,
+    .siteHeader__menuBtn {
+      pointer-events: none;
+    }
+  }
+
+  &.is-open,
+  .siteHeader__name,
+  .siteHeader__menuBtn {
+    pointer-events: auto;
+  }
 
   &__name {
     display: block;
@@ -664,8 +704,11 @@ figure {
 }
 
 // トップは3D演出のすぐ下にフッターを置く
+//   着地の画面の下に重ねて出す（フッターの分だけ画面が上へずれて、上の窓がヘッダーに隠れないように）
 main:has(.home) + .siteFooter {
-  margin-top: 0;
+  height: var(--home-foot);
+  margin-top: calc(-1 * var(--home-foot));
+  background: rgba(0, 0, 0, 0.9);
 }
 
 .logo__dot {
@@ -881,6 +924,11 @@ $pink: #e85298;
 .colony {
   position: relative;
   height: 650vh; // この長さぶんスクロールして下っていく
+  --slot-top: 62px; // 上の窓の位置（ヘッダーのロゴの下）
+
+  @include sp {
+    --slot-top: 58px;
+  }
 
   &--loading {
     height: 100vh;
@@ -951,6 +999,19 @@ $pink: #e85298;
   }
   &__slot {
     position: absolute;
+
+    // 上の2つ：ヘッダーのロゴ・メニューのすぐ下
+    &.is-top {
+      top: var(--slot-top);
+    }
+    // 下の2つ：フッターのすぐ上
+    &.is-bottom {
+      bottom: max(calc(var(--home-foot) + 16px), calc(21% - 150px));
+
+      @include sp {
+        bottom: calc(var(--home-foot) + 14px);
+      }
+    }
   }
 
   &__hint {
@@ -1142,6 +1203,14 @@ $hud-mono: ui-monospace, Menlo, monospace;
   &__panel:hover &__title::before,
   &__panel:hover &__title::after {
     animation: hudGlitch 0.35s steps(2, end) both;
+  }
+  // スマホ・タブレット：ずれた色は出さない
+  //   （iPhone の実機で、ピンクと水色の文字が消えずに白い文字へ重なって残ることがあるため）
+  @media (max-width: $sp), (hover: none) {
+    &__title::before,
+    &__title::after {
+      content: none;
+    }
   }
 
   // ゲージ：開いたときに左から満ちる
@@ -1417,6 +1486,7 @@ $hud-mono: ui-monospace, Menlo, monospace;
   }
   100% {
     opacity: 0;
+    visibility: hidden; // 終わったら確実に消す
     clip-path: inset(0 0 0 0);
   }
 }
@@ -1654,8 +1724,8 @@ $hud-mono: ui-monospace, Menlo, monospace;
 .prof {
   position: absolute;
   left: 61%; // 人物との重なりは少しだけ
-  // 右上のスキルの窓（上から 14%・高さ 150px ほど）の下に来るように
-  top: max(31%, calc(14% + 162px));
+  // 右上のスキルの窓（高さ 150px ほど）の下に来るように
+  top: max(28%, calc(var(--slot-top) + 160px));
   width: min(420px, 34vw);
   text-align: left;
   pointer-events: none;
@@ -1698,6 +1768,7 @@ $hud-mono: ui-monospace, Menlo, monospace;
       margin: 0;
       font-family: ui-monospace, Menlo, monospace;
       font-size: 10px;
+      line-height: 1.4;
       letter-spacing: 0.22em;
       text-transform: uppercase;
       color: rgba(159, 216, 255, 0.75);
@@ -1709,6 +1780,7 @@ $hud-mono: ui-monospace, Menlo, monospace;
       font-family: "Zen Kaku Gothic New", sans-serif;
       font-size: 15px;
       font-weight: 700;
+      line-height: 1.5;
       letter-spacing: 0.06em;
       color: #fff;
       text-shadow:
@@ -1735,13 +1807,17 @@ $hud-mono: ui-monospace, Menlo, monospace;
     font-size: 0.5em; // 日本語名は英字の名前より一段小さく
     white-space: nowrap;
   }
-  // 生年月日：スマホは「（昭和50年）」から改行するので、行間をつめる
+  // 生年月日：「（昭和50年）」は小さくして、改行せずに横へ並べる
   &__row--born dd {
-    @include sp {
-      line-height: 1.3;
-    }
+    white-space: nowrap;
+  }
+  &__note {
+    margin-left: 0.15em;
+    font-size: 0.74em;
+    letter-spacing: 0;
   }
   &__row--about dd {
+    line-height: 1.4;
     font-size: 14px;
     color: #f2f5f9;
   }
@@ -1761,9 +1837,49 @@ $hud-mono: ui-monospace, Menlo, monospace;
     }
   }
 
+  // 高さの低い PC：右下のスキルの窓と重ならないよう、つめる
+  @media (min-width: 769px) and (max-height: 820px) {
+    &__body {
+      padding: 12px 18px 6px;
+    }
+    &__row {
+      margin-bottom: 4px;
+      dd {
+        font-size: 13px;
+        line-height: 1.5;
+      }
+    }
+    &__row--name {
+      margin-bottom: 6px;
+      dd {
+        font-size: 24px;
+      }
+    }
+    &__row--about dd {
+      font-size: 12px;
+    }
+  }
+
+  @media (min-width: 769px) and (max-height: 730px) {
+    &__body {
+      padding: 8px 16px 4px;
+    }
+    &__row {
+      gap: 0;
+      margin-bottom: 3px;
+      dt,
+      dd {
+        line-height: 1.35;
+      }
+    }
+    &__row--name dd {
+      font-size: 20px;
+    }
+  }
+
   @media (max-width: 768px) {
     left: 62%;
-    top: 38%;
+    top: max(30%, calc(var(--slot-top) + 139px)); // 右上の窓のすぐ下。下の窓にもかからない位置
     width: 36vw;
 
     &__body {
@@ -1796,15 +1912,14 @@ $hud-mono: ui-monospace, Menlo, monospace;
   }
 }
 
-// ---- ブログ：人物の左隣のアイコンリンク ----
-.blogIcon {
+// ---- 人物の左隣のアイコンリンク ----
+.colony__icons {
   position: absolute;
+  top: 50%;
+  translate: 0 -50%;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 3px; // アイコンと BLOG の文字を近づける
-  color: #dff3ff;
-  text-decoration: none;
+  gap: clamp(6px, 2svh, 21px);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -1821,6 +1936,15 @@ $hud-mono: ui-monospace, Menlo, monospace;
     transform: none;
     animation: hudFlicker 0.55s steps(1, end) both;
   }
+}
+
+.blogIcon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: #dff3ff;
+  text-decoration: none;
 
   &__mark {
     display: grid;

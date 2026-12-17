@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <!-- タイトル・OGP の中身は webpack.config.js の thasePages で設定（ページごとに HTML を書き出す） -->
+  <!-- タイトル・OGP の中身は webpack.config.js と src/t-hase/data/seo.js で設定（ページごとに HTML を書き出す） -->
   <title><%= htmlWebpackPlugin.options.page.title %></title>
   <meta name="description" content="<%= htmlWebpackPlugin.options.page.description %>" />
   <meta name="theme-color" content="#000000" />
@@ -26,7 +26,8 @@
   <meta property="og:locale" content="ja_JP" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="<%= htmlWebpackPlugin.options.page.image %>" />
-  <link rel="canonical" href="<%= htmlWebpackPlugin.options.page.url %>" />
+  <% if (htmlWebpackPlugin.options.page.canonical) { %><link rel="canonical" href="<%= htmlWebpackPlugin.options.page.url %>" /><% } %>
+  <% if (htmlWebpackPlugin.options.page.jsonLd) { %><script type="application/ld+json"><%= htmlWebpackPlugin.options.page.jsonLd %></script><% } %>
 </head>
 <body>
   <div id="root"></div>

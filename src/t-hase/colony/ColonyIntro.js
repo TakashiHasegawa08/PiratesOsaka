@@ -11,18 +11,18 @@ import { createColonyScene } from "./scene";
 import { createLogo } from "./logo";
 import { scrollToY } from "../lib/smoothScroll";
 
-// スキル表示：x・y は画面に対する位置（%）、sp はスマホでの位置
+// スキル表示：pos は上下どちらに置くか（top はヘッダーのすぐ下、bottom はフッターのすぐ上）、pc・sp は左からの位置（%）
 //   line：引き出し線を出す辺（right / left / bottom）
 const SKILLS = [
   // 左上：音楽　右上：パーソナリティ　左下：イラストレーション　右下：WEBサイト
-  { id: "01", tag: "MUSIC", title: "音楽制作", text: "作詞・作曲・アレンジ。試聴できます。", to: "/music", at: 0.86, pc: [4, 16], sp: [4, 14], line: "right" },
-  { id: "03", tag: "PERSONA", title: "パーソナリティ", text: "好きなもの、人となり。", to: "/personality", at: 0.885, pc: [70, 14], sp: [52, 14], line: "left" },
-  { id: "02", tag: "ILLUST", title: "イラストレーション", text: "ジャケットやキャラクターの絵。", to: "/illustration", at: 0.91, pc: [3, 79], sp: [4, 77], line: "right" },
-  { id: "04", tag: "WEB", title: "WEBサイト・アプリ", text: "企画・デザイン・開発までまとめて担当。", to: "/web", at: 0.935, pc: [70, 79], sp: [52, 77], line: "left" },
+  { id: "01", tag: "MUSIC", title: "音楽制作", text: "作詞・作曲・編曲。試聴できます。", to: "/music", at: 0.86, pos: "top", pc: 4, sp: 4, line: "right" },
+  { id: "03", tag: "PERSONA", title: "パーソナリティ", text: "好きなもの、人となり。", to: "/personality", at: 0.885, pos: "top", pc: 70, sp: 52, line: "left" },
+  { id: "02", tag: "ILLUST", title: "イラストレーション", text: "ジャケットやキャラクターの絵。", to: "/illustration", at: 0.91, pos: "bottom", pc: 3, sp: 4, line: "right" },
+  { id: "04", tag: "WEB", title: "WEBサイト・アプリ", text: "企画・デザイン・開発までまとめて担当。", to: "/web", at: 0.935, pos: "bottom", pc: 70, sp: 52, line: "left" },
 ];
 
-// ブログ：窓ではなく、人物の左隣にアイコンと「BLOG」の文字でリンクを置く
-const BLOG = { to: "/blog", at: 0.95, pc: [30, 44], sp: [5, 44] };
+// 人物の左隣に並ぶアイコンの位置と表示タイミング
+const BLOG = { to: "/blog", at: 0.95, pc: 30, sp: 5 };
 
 // 降下中に浮かぶ、T.HASE をあらわすワード
 //   ロゴが散ったらすぐ始まり、1語ずつ画面の離れた位置に大きく浮かび上がっては消える
@@ -35,7 +35,7 @@ const PERSONA = [
   { t: "兵庫県尼崎市", cap: "出身", x: 36, y: 26, ink: "pink" },
   { t: "赤ワイン", cap: "好きなお酒", x: 62, y: 70, scale: 0.6 }, // ほかより控えめに小さく
   { t: "株式会社PO", x: 56, y: 48 },
-  { t: "DTMer", x: 40, y: 30, ink: "cyan" },
+  { t: "音楽制作", cap: "DTMer", x: 40, y: 30, ink: "cyan" },
   { t: "イラストレーション", x: 52, y: 74 },
   { t: "Bass", cap: "パート", x: 46, y: 26, ink: "pink" },
   { t: "バンドヤロウ", x: 54, y: 70 },
@@ -65,7 +65,7 @@ const personaSize = (w) => {
 const PROFILE_AT = 0.97;
 const PROFILE = [
   { k: "name", v: "T.HASE", secondary: "長谷川 崇" },
-  { k: "born", v: "1975.08.12|（昭和50年）" }, // | はスマホだけ改行
+  { k: "born", v: "1975.08.12", note: "（昭和50年）" }, // note：すぐ横に小さく添える
   { k: "hometown", v: "兵庫県尼崎市" },
   { k: "role", v: "株式会社PO 代表" },
   { k: "about", v: "作曲・イラスト・Web とアプリ制作。\nときどきフットサル。" },
@@ -148,7 +148,7 @@ export default function ColonyIntro() {
   const dotRefs = useRef([]);
   const hintRef = useRef(null);
   const profileRef = useRef(null);
-  const blogRef = useRef(null);
+  const iconsRef = useRef(null);
   const personaRef = useRef(null);
   const [shown, setShown] = useState(SKILLS.map(() => false));
   const [isSp, setIsSp] = useState(false);
@@ -234,8 +234,7 @@ export default function ColonyIntro() {
         }
       }
 
-      // ブログのアイコン
-      blogRef.current?.classList.toggle("is-on", p >= BLOG.at);
+      iconsRef.current?.classList.toggle("is-on", p >= BLOG.at);
 
       // スキル表示
       const stageBox = stageRef.current.getBoundingClientRect();
@@ -355,35 +354,61 @@ export default function ColonyIntro() {
                       </React.Fragment>
                     ))
                   )}
+                  {r.note && <small className="prof__note">{r.note}</small>}
                 </dd>
               </div>
             ))}
           </dl>
         </section>
-        <Link
-          ref={blogRef}
-          to={BLOG.to}
-          className="blogIcon"
-          style={{ left: `${(isSp ? BLOG.sp : BLOG.pc)[0]}%`, top: `${(isSp ? BLOG.sp : BLOG.pc)[1]}%` }}
+        <div
+          ref={iconsRef}
+          className="colony__icons"
+          style={{ left: `${isSp ? BLOG.sp : BLOG.pc}%` }}
         >
-          <span className="blogIcon__mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32">
-              <path d="M7 5h13l5 5v17H7z" fill="none" stroke="currentColor" strokeWidth="1.8" />
-              <path d="M20 5v5h5" fill="none" stroke="currentColor" strokeWidth="1.8" />
-              <path d="M11 15h10M11 19h10M11 23h6" stroke="currentColor" strokeWidth="1.8" />
-            </svg>
-          </span>
-          <span className="blogIcon__label">BLOG</span>
-        </Link>
+          <Link to={BLOG.to} className="blogIcon">
+            <span className="blogIcon__mark" aria-hidden="true">
+              <svg viewBox="0 0 32 32">
+                <path d="M7 5h13l5 5v17H7z" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                <path d="M20 5v5h5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                <path d="M11 15h10M11 19h10M11 23h6" stroke="currentColor" strokeWidth="1.8" />
+              </svg>
+            </span>
+            <span className="blogIcon__label">BLOG</span>
+          </Link>
+          <Link to="/play/" className="blogIcon">
+            <span className="blogIcon__mark" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M10 8h12c3 0 5 2 6 6l1.5 7a3 3 0 0 1-5 3L20 20H12l-4.5 4a3 3 0 0 1-5-3L4 14c1-4 3-6 6-6Z" />
+                <path d="M7 14.5h7M10.5 11v7" />
+                <circle cx="20" cy="16" r="1.5" fill="currentColor" stroke="none" />
+                <circle cx="24" cy="13" r="1.5" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <span className="blogIcon__label">GAME</span>
+          </Link>
+          <button
+            type="button"
+            className="blogIcon"
+            aria-label="ページの先頭へ戻る"
+            onClick={() => scrollToY(0)}
+          >
+            <span className="blogIcon__mark" aria-hidden="true">
+              <svg viewBox="0 0 32 32">
+                <path d="M8 18l8-8 8 8M16 10v15M8 6h16" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              </svg>
+            </span>
+            <span className="blogIcon__label" aria-hidden="true">TOP</span>
+          </button>
+        </div>
         <nav className="colony__skills" aria-label="T.HASE の特徴">
           {SKILLS.map((s, i) => {
-            const [x, y] = isSp ? s.sp : s.pc;
+            const x = isSp ? s.sp : s.pc;
             return (
               <div
                 key={s.id}
-                className="colony__slot"
+                className={`colony__slot is-${s.pos}`}
                 // 右側の窓は、画面の右端から 24px 以上離す（幅の狭い PC で右が切れないように）
-                style={{ left: isSp ? `${x}%` : `min(${x}%, calc(100% - var(--hud-w) - 24px))`, top: `${y}%` }}
+                style={{ left: isSp ? `${x}%` : `min(${x}%, calc(100% - var(--hud-w) - 24px))` }}
               >
                 <SkillPanel
                   s={s}

@@ -2,6 +2,9 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 
+// カテゴリー一覧に出さないもの（WordPress のカテゴリー ID）。記事が増えたら外す
+const HIDDEN_CATEGORIES = [52]; // ガジェット（記事1本）
+
 function Sidebar({ categories }) {
   const navigate = useNavigate();
   const [featuredPosts, setFeaturedPosts] = useState([]);
@@ -49,7 +52,7 @@ function Sidebar({ categories }) {
           <span className="sideTitle__ja">カテゴリー</span>
         </h4>
         <ul className="tagWrap">
-          {categories.map((category) => (
+          {categories.filter((c) => !HIDDEN_CATEGORIES.includes(c.id)).map((category) => (
             <li key={category.id}>
               <button
                 onClick={() => handleCategoryClick(category)}

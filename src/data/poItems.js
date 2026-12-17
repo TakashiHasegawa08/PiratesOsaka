@@ -199,6 +199,31 @@ export const SECTIONS = [
     ],
   },
   {
+    id: "music",
+    en: "MUSIC",
+    cat: "音楽制作",
+    copy: "ことばも、メロディも、つくる。",
+    items: [
+      {
+        type: "音楽制作",
+        title: "楽曲・BGM制作",
+        text: "作詞・作曲・編曲まで、ポップスを中心としたオリジナル楽曲を制作しています。動画や広告、イベントなどに合わせたBGMの制作にも対応。これまでの楽曲は、T.HASE のサイトで試聴できます。",
+        details: [
+          {
+            title: "できること",
+            items: [
+              "ポップス：作詞・作曲・編曲",
+              "BGM：動画・広告・イベントなどの用途に合わせた制作",
+              "DTMによる打ち込み・音源制作（Ableton Live）",
+            ],
+          },
+        ],
+        image: "/img/sq/sq_THASE_black.svg",
+        links: [{ label: "T.HASE で楽曲を聴く", url: "https://t-hase.p-o.ltd/music" }],
+      },
+    ],
+  },
+  {
     id: "event",
     en: "EVENT",
     cat: "イベントの企画・開催",
@@ -226,6 +251,7 @@ export const NAV = [
   { href: "#advertise", label: "Advertise", ja: "広告制作" },
   { href: "#app", label: "App", ja: "アプリ" },
   { href: "#project", label: "Project", ja: "プロジェクト" },
+  { href: "#music", label: "Music", ja: "音楽制作" },
   { href: "#event", label: "Event", ja: "イベント" },
   { href: "#member", label: "Member", ja: "メンバー" },
   { href: "#company", label: "Company", ja: "会社概要" },

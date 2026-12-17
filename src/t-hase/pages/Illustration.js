@@ -17,8 +17,6 @@ function IllustrationWorks() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
 
-  document.title = "Illustration | T.HASE";
-
   // 画像のある投稿だけを並べたリスト。一覧とモーダルの前後移動で共通に使う
   const items = useMemo(
     () =>

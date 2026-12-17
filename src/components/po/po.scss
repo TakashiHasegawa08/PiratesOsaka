@@ -1579,7 +1579,8 @@ body.po-page {
     padding: clamp(18px, 2.4vw, 32px);
 
     @media (max-width: 640px) {
-      grid-template-columns: 1fr;
+      // grid のままだと、高さの上限に合わせて画像の行が縮み、本文が画像に重なる。普通に縦に積む
+      display: block;
       box-sizing: border-box;
       max-height: calc(100vh - 32px);
       max-height: calc(100dvh - 32px);
@@ -1638,6 +1639,10 @@ body.po-page {
     display: flex;
     flex-direction: column;
     padding-top: clamp(0px, 4vw, 48px);
+
+    @media (max-width: 640px) {
+      margin-top: 20px;
+    }
   }
   &__type {
     align-self: flex-start;

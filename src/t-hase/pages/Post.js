@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import Sidebar from "../components/blog/Sidebar";
 import { asset } from "../lib/asset";
+import { setDescription, setNoindex } from "../components/Seo";
 
 function PostDetail() {
   const { slug } = useParams(); // URLからslugを取得
@@ -33,6 +34,14 @@ function PostDetail() {
       if (data.length > 0) {
         const currentPost = data[0];
         setPost(currentPost); // 現在の投稿をセット
+        // 検索結果に出るタイトルと説明文を、記事のものにする
+        const title = decodeHtml(currentPost.title.rendered);
+        const excerpt = decodeHtml((currentPost.excerpt?.rendered || "").replace(/<[^>]*>/g, ""))
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 120);
+        document.title = `${title} | T.HASE`;
+        setDescription(excerpt || `T.HASEのブログ「${title}」`);
 
         const currentDate = currentPost.date;
 
@@ -64,6 +73,7 @@ function PostDetail() {
         }
       } else {
         setError("Post not found.");
+        setNoindex();
       }
     } catch (error) {
       console.error("Error fetching post:", error);
@@ -76,7 +86,7 @@ function PostDetail() {
   const fetchCategories = async () => {
     try {
       // 環境変数を削除し、API URL を直接指定
-      const apiUrl = `https://p-o.ltd/wp-json/wp/v2/categories`;
+      const apiUrl = `https://p-o.ltd/wp-json/wp/v2/categories?per_page=100`;
       console.log("Fetching categories from:", apiUrl); // デバッグ用
 
       const response = await fetch(apiUrl);

@@ -84,6 +84,33 @@ $sp: 768px;
 .creditWrap {
   margin-bottom: 28px;
 
+  // 文とロゴを1行に並べる（ロゴは元の 120px の 70%）
+  &#{&}--line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    white-space: nowrap;
+
+    .credit {
+      flex: none;
+      margin: 0;
+    }
+    .T_HASE_rogo {
+      flex: 0 1 84px; // 幅が足りないときだけ縮む
+      width: auto;
+      margin: 0;
+    }
+    // スマホ：画面の幅に合わせて文字を縮め、1行のまま収める
+    @media (max-width: 480px) {
+      gap: 2vw;
+
+      .credit {
+        font-size: min(2.75vw, 12px);
+        letter-spacing: 0;
+      }
+    }
+  }
+
   .credit {
     color: $smoke;
     font-size: 12px;
@@ -1130,6 +1157,18 @@ $dusk: rgba(26, 12, 34, 0.62);
     -webkit-backdrop-filter: blur(10px);
   }
 
+  // 曲の一覧と Produce（Geminids2）の間：元の余白の半分くらいに
+  .outer .soundSelection {
+    padding-bottom: 0;
+  }
+  .soundList {
+    margin-bottom: 13px;
+
+    @media (max-width: 480px) {
+      margin-bottom: 45px;
+    }
+  }
+
   .produce__label,
   .credit {
     color: #ffb98a;
@@ -1665,7 +1704,7 @@ $ttl-pink: #ff5aa8;
   // スマホ：右端ぎりぎりまで寄せて、TOP ボタンの上に乗っているように
   //   （絵の周りに余白があるので、箱ごと右と下にはみ出させている）
   @media (max-width: 768px) {
-    right: -36px; // 左右反転で体が右寄りになったので、少し内側に
+    right: -36px; // ネックの先が右端で切れないぎりぎりまで寄せる
     bottom: 16px;
     width: 168px;
     height: 255px;
@@ -1681,7 +1720,15 @@ $ttl-pink: #ff5aa8;
   place-items: center;
   width: min(88vw, 900px);
   height: auto;
-  padding-bottom: 28px; // 下のプレーヤーと重ならないように
+}
+// プレーヤー：バーのすぐ下に続けて置く（バーの下側は薄い反射なので、その分だけ上へ寄せる）
+#musicPage .soundModal audio#modalAudio {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  display: block;
+  margin: -14px auto 0;
 }
 // 旧サイトの「キャンバスを全面に重ねる」指定を外して、ジャケットの下に並べる
 #musicPage #audioVisualizer.jacketStage__bars {
@@ -1696,7 +1743,7 @@ $ttl-pink: #ff5aa8;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  gap: 10px;
   width: var(--size);
 
   &__art {

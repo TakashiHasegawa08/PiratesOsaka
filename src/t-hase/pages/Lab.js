@@ -7,9 +7,9 @@
 //     → 会社サイトの実績を更新すれば、こちらにも自動で反映される
 //   ・カードは「研究所の標本カプセル」。画面に入ると1枚ずつ起動していく
 import React, { useEffect, useRef, useState } from "react";
+import ArrowOut from "../components/ArrowOut";
 import PageTitle from "../components/PageTitle";
 import LabResearcher from "../components/LabResearcher"; // 右下の研究員 T.HASE
-import usePageTitle from "../lib/usePageTitle";
 import { asset } from "../lib/asset";
 import { SECTIONS } from "../../data/poItems";
 
@@ -193,7 +193,7 @@ function Pod({ item, code, index }) {
                   <a href={l.url} target="_blank" rel="noopener noreferrer">
                     <span className="pod__linkMark" aria-hidden="true">▸</span>
                     {l.label}
-                    <span className="pod__linkArrow" aria-hidden="true">↗</span>
+                    <span className="pod__linkArrow" aria-hidden="true"><ArrowOut /></span>
                   </a>
                 </li>
               ))}
@@ -231,8 +231,6 @@ function Sector({ s }) {
 }
 
 export default function Lab() {
-  usePageTitle("Web & App");
-
   return (
     <div className="lab">
       {/* 背景：ラボの絵 ＋ 奥へ流れるグリッドの床 ＋ 走査線 */}
@@ -273,10 +271,10 @@ export default function Lab() {
           <p className="labCall__text">掲載していない実績もあります。企画の段階からお気軽にどうぞ。</p>
           <div className="labCall__btns">
             <a href="https://p-o.ltd/#contact" target="_blank" rel="noopener noreferrer" className="labBtn is-primary">
-              お問い合わせ <span aria-hidden="true">↗</span>
+              お問い合わせ <span aria-hidden="true"><ArrowOut /></span>
             </a>
             <a href="https://p-o.ltd/" target="_blank" rel="noopener noreferrer" className="labBtn">
-              株式会社PO のサイト <span aria-hidden="true">↗</span>
+              株式会社PO のサイト <span aria-hidden="true"><ArrowOut /></span>
             </a>
           </div>
         </aside>

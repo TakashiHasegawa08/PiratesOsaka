@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import ArrowOut from "./ArrowOut";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import Logo from "./Logo";
 import Warp from "./Warp";
@@ -6,15 +7,29 @@ import { initSmoothScroll, scrollToY } from "../lib/smoothScroll";
 
 // no と ja はスマホのメニューでだけ表示（番号はトップのスキル表示とそろえる）
 //   end：トップ（/）は、ほかのページにいるときに選択中にならないように
+//   トップ：どのページから押しても、着地したあとの場面へ（冒頭のロゴへは、着地の場面の「TOP」ボタンで戻る）
 const NAV = [
-  //   トップは「#top」付き：メニューから戻ったときだけ、着地の場面ではなくページの先頭へ
-  { to: "/#top", label: "Top", no: "00", ja: "トップ", end: true },
+  { to: "/", label: "Top", no: "00", ja: "トップ", end: true },
   { to: "/music", label: "Music", no: "01", ja: "音楽" },
   { to: "/illustration", label: "Illustration", no: "02", ja: "イラストレーション" },
   { to: "/personality", label: "Personality", no: "03", ja: "パーソナリティ" },
   { to: "/web", label: "Web & App", no: "04", ja: "WEBサイト・アプリ" },
   { to: "/blog", label: "Blog", no: "05", ja: "ブログ" },
+  { to: "/play/", label: "Game", no: "06", ja: "おまけ" },
 ];
+
+// トップページの、縦穴の一番下（キャラクターが着地した場面）へ移る
+//   3D の部分は後から読み込まれるので、出てくるまで待つ（最大 3 秒）
+const scrollToLanding = (tries = 0) => {
+  if (window.location.pathname !== "/") return;
+  const sec = document.querySelector(".colony:not(.colony--loading)");
+  if (!sec) {
+    if (tries < 60) setTimeout(() => scrollToLanding(tries + 1), 50);
+    return;
+  }
+  const top = sec.getBoundingClientRect().top + window.scrollY;
+  scrollToY(top + sec.offsetHeight - window.innerHeight);
+};
 
 // メニューの1行（番号・英字・日本語）
 const NavLabel = ({ n }) => (
@@ -27,9 +42,40 @@ const NavLabel = ({ n }) => (
   </>
 );
 
+// トップの冒頭（ロゴの場面）では、ヘッダーのロゴとメニューを隠しておき、降下が始まったらフワッと出す
+//   進み具合は ColonyIntro と同じ数え方（セクションの先頭 0 → 最後まで 1）
+const HEADER_IN = 0.13; // ロゴの粒が散りきって、カメラが降り始めるところ
+const useOpening = (pathname) => {
+  const [opening, setOpening] = useState(pathname === "/");
+  useEffect(() => {
+    if (pathname !== "/") {
+      setOpening(false);
+      return undefined;
+    }
+    const update = () => {
+      const sec = document.querySelector(".colony:not(.colony--loading)");
+      if (!sec) {
+        setOpening(true); // 3D の読み込み中
+        return;
+      }
+      const r = sec.getBoundingClientRect();
+      setOpening(-r.top / (r.height - window.innerHeight) < HEADER_IN);
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [pathname]);
+  return pathname === "/" && opening;
+};
+
 function Header() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  const opening = useOpening(location.pathname);
 
   useEffect(() => {
     setOpen(false);
@@ -49,8 +95,18 @@ function Header() {
   }, [open]);
 
   return (
-    <header className={`siteHeader ${open ? "is-open" : ""}`}>
-      <Link to="/" className="siteHeader__name" aria-label="T.HASE トップへ">
+    <header className={`siteHeader ${open ? "is-open" : ""}${opening && !open ? " is-opening" : ""}`}>
+      <Link
+        to="/"
+        className="siteHeader__name"
+        aria-label="T.HASE トップへ"
+        onClick={(e) => {
+          if (location.pathname !== "/") return;
+          e.preventDefault();
+          setOpen(false);
+          scrollToLanding();
+        }}
+      >
         <Logo />
       </Link>
       <button
@@ -85,11 +141,11 @@ function Header() {
                   to={n.to}
                   end={n.end}
                   onClick={(e) => {
-                    // すでにトップにいるときにトップを押したら、その場で先頭へ
+                    // すでにトップにいるときにトップを押したら、着地の場面へ
                     if (n.end && location.pathname === "/") {
                       e.preventDefault();
                       setOpen(false);
-                      scrollToY(0);
+                      scrollToLanding();
                     }
                   }}
                 >
@@ -107,7 +163,7 @@ function Header() {
                 <span className="company__name">株式会社PO</span>
                 <span className="company__desc">クリエイティブエージェンシー</span>
               </span>
-              <span className="company__arrow" aria-hidden="true">↗</span>
+              <span className="company__arrow" aria-hidden="true"><ArrowOut /></span>
             </a>
           </li>
         </ul>
@@ -124,7 +180,7 @@ function ToTop() {
   const [shown, setShown] = useState(false);
   const { pathname } = useLocation();
   useEffect(() => {
-    // トップページでは出さない（着地の場面の窓と重なるため）
+    // トップページでは出さない（着地の場面に、専用の「TOP」アイコンがある）
     const onScroll = () => setShown(window.scrollY > 480 && pathname !== "/");
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -231,24 +287,8 @@ export default function Layout({ children }) {
   useEffect(() => {
     const from = prevPath.current;
     prevPath.current = pathname;
-    // メニューの「TOP」から来たとき（/#top）は、ページの先頭へ
-    if (pathname === "/" && hash === "#top") {
-      scrollToY(0);
-      return;
-    }
     if (pathname === "/" && from && from !== "/" && !hash) {
-      let tries = 0;
-      const toLanding = () => {
-        const sec = document.querySelector(".colony:not(.colony--loading)");
-        if (!sec) {
-          // 3D の部分は後から読み込まれるので、出てくるまで待つ（最大 3 秒）
-          if (tries++ < 60) setTimeout(toLanding, 50);
-          return;
-        }
-        const top = sec.getBoundingClientRect().top + window.scrollY;
-        scrollToY(top + sec.offsetHeight - window.innerHeight);
-      };
-      toLanding();
+      scrollToLanding();
       return;
     }
     if (!hash) {

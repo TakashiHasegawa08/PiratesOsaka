@@ -1,11 +1,12 @@
-# t-hase.p-o.ltd — React (SPA) 用。実在しないパスは index.html に回す
+# t-hase.p-o.ltd — React (SPA) 用
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
-  RewriteRule ^index\.html$ - [L]
-  # /music は music 用の OGP が入った HTML を返す（URL は /music のまま）
-  RewriteRule ^music/?$ /music.html [L]
+  RewriteRule ^(index|fallback)\.html$ - [L]
+  # ページごとのタイトル・説明文が入った HTML を返す（URL はそのまま）
+  RewriteRule ^(music|illustration|personality|web|blog|play)/?$ /$1.html [L]
+  # ブログ記事など、それ以外の実在しないパスは fallback.html に回す
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule . /index.html [L]
+  RewriteRule . /fallback.html [L]
 </IfModule>

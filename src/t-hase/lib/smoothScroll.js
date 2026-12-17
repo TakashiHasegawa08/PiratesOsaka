@@ -46,6 +46,8 @@ export function initSmoothScroll() {
 // スクロール位置を動かす。慣性スクロール中なら Lenis 経由で（途中の動きと競合しないように）
 export function scrollToY(y, smooth = false) {
   if (lenis) {
+    // ページを移った直後は、前のページの長さのままで途中で止まることがあるので、測り直してから動かす
+    lenis.resize();
     lenis.scrollTo(y, { immediate: !smooth, force: true });
     return;
   }

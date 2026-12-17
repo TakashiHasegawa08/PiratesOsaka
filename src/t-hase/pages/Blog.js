@@ -16,7 +16,6 @@ function Blog() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const location = useLocation();
-  document.title = "Blog | T.HASE";
 
   useEffect(() => {
     fetchCategories();
@@ -36,7 +35,7 @@ function Blog() {
   const fetchCategories = async () => {
     try {
       // 環境変数を削除し、API URL を直接指定
-      const apiUrl = `https://p-o.ltd/wp-json/wp/v2/categories`;
+      const apiUrl = `https://p-o.ltd/wp-json/wp/v2/categories?per_page=100`;
       console.log("Fetching categories from:", apiUrl); // デバッグ用
 
       const response = await fetch(apiUrl);
@@ -104,7 +103,7 @@ function Blog() {
       <SpaceSky />
       <div className="contents_inner">
         {/* リード文は仮。あとで差し替え */}
-        <PageTitle no="05" en="Blog" ja="ブログ" lead="制作の裏側や、日々つくっているものの記録です。" />
+        <PageTitle no="05" en="Blog" ja="ブログ" lead="日々の雑記。思いついたことを、気ままに書いています。" />
         {selectedCategory && (
           <p className="legacyCategory">
             {categories.find((category) => category.id === Number(selectedCategory))?.name}

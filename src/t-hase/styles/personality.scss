@@ -1025,7 +1025,7 @@ $s-jp: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
     margin-bottom: 14px;
 
     .switch {
-      flex: 1 1 160px;
+      flex: 1 1 max(160px, calc(50% - 4px)); // スマホは2列×2段
     }
   }
   &__ja {
@@ -1033,6 +1033,20 @@ $s-jp: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
     font-family: "Zen Kaku Gothic New", sans-serif;
     font-size: 12px;
     letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+
+  // スマホ：2列でも「第3話　未来」が1行に収まるように詰める
+  @media (max-width: 768px) {
+    .switch {
+      gap: 6px;
+      padding-inline: 8px;
+      letter-spacing: 0.06em;
+    }
+    &__ja {
+      font-size: 11px;
+      letter-spacing: 0;
+    }
   }
 
   // PC：動画（横幅 400px）を左に、話数のタブを右に縦に並べる

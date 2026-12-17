@@ -1,6 +1,6 @@
 // =========================================================
 // 株式会社PO トップページ（1ページ構成）
-//   ヘッダー → KV（既存の描線ロゴだけ）→ Be Unique. → ADVERTISE / APP / PROJECT / EVENT
+//   ヘッダー → KV（既存の描線ロゴだけ）→ Be Unique. → ADVERTISE / APP / PROJECT / MUSIC / EVENT
 //   → 制作方針（AI）→ CONTACT → フッター（会社情報）
 //   右下：［お問い合わせ ↗］［↑］
 //   各カードを押すと、同じページの上でモーダル（<dialog>）が開く
@@ -506,6 +506,17 @@ function Members() {
                 <span>{m.nameEn}</span>
               </p>
               <p className="member__text">{m.text}</p>
+              {m.links.length > 0 && (
+                <ul className="member__links">
+                  {m.links.map((l) => (
+                    <li key={l.url}>
+                      <a href={l.url} target="_blank" rel="noopener noreferrer">
+                        {l.label} <span aria-hidden="true">↗</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {m.social?.length > 0 && (
                 <ul className="member__social" aria-label={`${m.name} のSNS`}>
                   {m.social.map((s) => (
@@ -522,17 +533,6 @@ function Members() {
                             </g>
                           )}
                         </svg>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {m.links.length > 0 && (
-                <ul className="member__links">
-                  {m.links.map((l) => (
-                    <li key={l.url}>
-                      <a href={l.url} target="_blank" rel="noopener noreferrer">
-                        {l.label} <span aria-hidden="true">↗</span>
                       </a>
                     </li>
                   ))}
@@ -563,7 +563,7 @@ function Contact() {
       </div>
       <div className="poContact__grid">
         <p className="poSec__copy">
-          「こんなことできる？」を、お聞かせください。
+          「こんなことできる？」を、お気軽に問い合わせください。
         </p>
         <ContactForm />
       </div>

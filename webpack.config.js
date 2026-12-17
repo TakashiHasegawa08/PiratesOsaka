@@ -129,24 +129,53 @@ const mainConfig = {
 //   npm run build        … メイン → t-hase の順にビルド（dist/t-hase に出力）
 //   npm run start:thase  … t-hase だけをローカル確認（port 3001）
 // ------------------------------------------------------------
-// SNS は JS を実行せず HTML だけを読むので、OGP を変えたいページは専用の HTML を書き出す。
-// 追加するときは public-thase/.htaccess にも振り分けを1行足す
+// 検索エンジンと SNS のために、ページごとに専用の HTML を書き出す。
+// タイトルや説明文は src/t-hase/data/seo.js、URL の振り分けは public-thase/.htaccess
+const { SITE, SEO_PAGES } = require("./src/t-hase/data/seo");
+
+// 検索エンジンにだけ伝える本人の情報（構造化データ。画面には出ない）
+//   THASE などの別表記は、ここの alternateName にだけ入れる
+const thaseJsonLd = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE}/#website`,
+      url: `${SITE}/`,
+      name: "T.HASE",
+      inLanguage: "ja",
+      publisher: { "@id": `${SITE}/#person` },
+    },
+    {
+      "@type": "Person",
+      "@id": `${SITE}/#person`,
+      name: "T.HASE",
+      alternateName: ["ティーハセ", "T_HASE", "THASE"],
+      url: `${SITE}/`,
+      image: `${SITE}/img/ogp/ogp_thase.jpg`,
+      jobTitle: "株式会社PO 代表",
+      worksFor: { "@type": "Organization", name: "株式会社PO", url: "https://p-o.ltd/" },
+      knowsAbout: ["作詞", "作曲", "編曲", "イラストレーション", "Webサイト制作", "アプリ制作"],
+    },
+  ],
+});
+
 const thasePages = [
+  ...SEO_PAGES.map((page) => ({
+    ...page,
+    url: SITE + page.path,
+    canonical: true,
+    jsonLd: ["/", "/personality"].includes(page.path) ? thaseJsonLd : "",
+  })),
+  // ブログ記事と、存在しない URL 用。正式な URL は開いたあとに components/Seo.js が入れる
   {
-    filename: "index.html",
+    ...SEO_PAGES.find((page) => page.path === "/blog"),
+    filename: "fallback.html",
     title: "T.HASE",
-    description: "T.HASE の音楽・イラストレーション・ブログ。",
-    url: "https://t-hase.p-o.ltd/",
-    image: "https://t-hase.p-o.ltd/img/ogp/ogp_thase.jpg",
-    imageHeight: 630,
-  },
-  {
-    filename: "music.html",
-    title: "Music | T.HASE",
-    description: "T.HASEが手がけた楽曲を試聴・配信リンクからチェックできます♪",
-    url: "https://t-hase.p-o.ltd/music",
-    image: "https://p-o.ltd/img/music_img/T_HASE_music_works_OGP_bunner_1200_628px.jpg",
-    imageHeight: 628,
+    description: "T.HASE（ティーハセ）の公式サイト。",
+    url: `${SITE}/`,
+    canonical: false,
+    jsonLd: "",
   },
 ];
 

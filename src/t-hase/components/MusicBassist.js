@@ -12,8 +12,8 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 const MODEL_URL = "/models/thase_bass.glb?v=1";
 const LOGO_URL = "/img/po_logo.svg";
 const BPM = 112; // リズムの速さ
-// 左右反転（true：ベースのネックが左、体が右。ページの内側＝左を向く）
-const MIRROR = true;
+// 左右反転（false：モデル本来の向き＝右利き。ベースのネックが右／true：鏡像になり、ネックが左）
+const MIRROR = false;
 const SIDE = MIRROR ? -1 : 1;
 const LIGHT = 0.9; // 全体の明るさ（背景に馴染みすぎないよう明るめ）
 
